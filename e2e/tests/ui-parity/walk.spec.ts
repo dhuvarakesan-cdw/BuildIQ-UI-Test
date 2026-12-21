@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { timezoneId } from '../../support/browser-local';
+import { dailyFixture, seedToday } from '../../support/daily-activity';
 
 type Target = { kind: string; key: string; name: string; route: string; open?: string };
 
@@ -19,7 +21,7 @@ async function openTarget(page: Page, target: Target) {
   await (target.key === 'workout-details' && name === 'View details' ? control.first() : control).click();
 }
 
-test.use({ viewport: { width: 1440, height: 900 } });
+test.use({ viewport: { width: 1440, height: 900 }, timezoneId });
 
 const targetsPath = process.env.BUILDIQ_PARITY_TARGETS;
 if (targetsPath) {
@@ -31,7 +33,12 @@ if (targetsPath) {
       const parityDir = process.env.BUILDIQ_PARITY_DIR;
       if (!parityDir) throw new Error('BUILDIQ_PARITY_DIR is required for UI parity captures');
 
-      await page.goto(target.route.startsWith('#') ? `/${target.route}` : target.route);
+      const route = target.route.startsWith('#') ? `/${target.route}` : target.route;
+      if (route === '/#/today') {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await seedToday(page, dailyFixture('FAC-001'));
+      }
+      await page.goto(route);
       await openTarget(page, target);
 
       const isDialog = target.kind === 'dialog' || target.kind === 'dialogs';
@@ -39,6 +46,10 @@ if (targetsPath) {
         ? page.getByRole('dialog', { name: target.name, exact: true })
         : page.getByRole('main').getByRole('heading', { name: target.name, exact: true, level: 1 });
       await expect(visibleTarget).toBeVisible();
+      if (!isDialog && ['live-session', 'achievements'].includes(target.key)) {
+        await expect(page.getByRole('main'), `${target.name} still shows only its route placeholder`)
+          .not.toHaveText(target.name);
+      }
 
       const html = isDialog ? await visibleTarget.evaluate((element) => element.outerHTML) : await page.content();
       const screenshot = await page.screenshot();
