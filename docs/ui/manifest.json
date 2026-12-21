@@ -1,0 +1,101 @@
+{
+  "source_sha256": "385c5b266b9e89aabaace476d02ad39c39f38888ff73bf41f6942326ec42556f",
+  "files": [
+    {
+      "path": "components.css",
+      "size": 30922
+    },
+    {
+      "path": "dialogs/confirm-ending-a-session.html",
+      "size": 866
+    },
+    {
+      "path": "dialogs/confirm-ending-a-session.png",
+      "size": 203953
+    },
+    {
+      "path": "dialogs/edit-daily-goals.html",
+      "size": 1741
+    },
+    {
+      "path": "dialogs/edit-daily-goals.png",
+      "size": 289936
+    },
+    {
+      "path": "dialogs/log-activity.html",
+      "size": 2149
+    },
+    {
+      "path": "dialogs/log-activity.png",
+      "size": 297219
+    },
+    {
+      "path": "dialogs/workout-details.html",
+      "size": 1729
+    },
+    {
+      "path": "dialogs/workout-details.png",
+      "size": 268116
+    },
+    {
+      "path": "digest.md",
+      "size": 4923
+    },
+    {
+      "path": "screens/achievements.html",
+      "size": 4199
+    },
+    {
+      "path": "screens/achievements.png",
+      "size": 386135
+    },
+    {
+      "path": "screens/live-session.html",
+      "size": 959
+    },
+    {
+      "path": "screens/live-session.png",
+      "size": 270179
+    },
+    {
+      "path": "screens/progress--month.html",
+      "size": 15708
+    },
+    {
+      "path": "screens/progress--month.png",
+      "size": 331595
+    },
+    {
+      "path": "screens/progress--week.html",
+      "size": 14835
+    },
+    {
+      "path": "screens/progress--week.png",
+      "size": 297602
+    },
+    {
+      "path": "screens/today.html",
+      "size": 10637
+    },
+    {
+      "path": "screens/today.png",
+      "size": 524263
+    },
+    {
+      "path": "screens/workouts.html",
+      "size": 5038
+    },
+    {
+      "path": "screens/workouts.png",
+      "size": 393892
+    },
+    {
+      "path": "tokens.css",
+      "size": 5346
+    },
+    {
+      "path": "ui-contract.json",
+      "size": 23332
+    }
+  ]
+}
