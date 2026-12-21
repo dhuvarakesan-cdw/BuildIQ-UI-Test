@@ -38,14 +38,20 @@ afterEach(async () => {
   delete globalThis.IS_REACT_ACT_ENVIRONMENT;
 });
 
-async function renderToday({ empty = false } = {}) {
+async function renderToday({ empty = false, failSave = false } = {}) {
   const now = new Date();
   const today = localDateKey(now);
   const seed = seedSnapshot(now);
   let saved = JSON.stringify(empty ? { ...seed, sampleRows: [] } : seed);
   const store = createAppStore({
     now: () => now,
-    getStorage: () => ({ getItem: () => saved, setItem: (_, value) => { saved = value; } }),
+    getStorage: () => ({
+      getItem: () => saved,
+      setItem: (key, value) => {
+        if (failSave) throw new DOMException('Storage is full', 'QuotaExceededError');
+        saved = value;
+      },
+    }),
   });
   await act(() => root.render(<StrictMode><App store={store} /></StrictMode>));
   return { store, today };
@@ -156,4 +162,132 @@ test('shows an empty week, then reflects validated activity and goal changes imm
   expect(ringValues()[0]).toBe('42 / 40 kcal');
   expect(ringValues()[1]).toMatch(/^9 \/ /);
   expect(store.getState().snapshot.ledger).toEqual(ledger);
+});
+
+function expectFieldError(control) {
+  expect(control.getAttribute('aria-invalid')).toBe('true');
+  const error = document.getElementById(control.getAttribute('aria-describedby'));
+  expect(error?.getAttribute('role')).toBe('alert');
+  expect(error?.textContent).toBeTruthy();
+}
+
+/** FEAT-001 / TASK-003 / AC-003: Log Activity matches the digest and rejects invalid drafts. */
+test('keeps incomplete and invalid activity drafts local, then clears them on Cancel', async () => {
+  const { store, today } = await renderToday();
+  const initial = store.getState();
+  const trigger = button('Log activity');
+  await click(trigger);
+  const dialog = container.querySelector('dialog[open]');
+  expect(dialog.querySelector('h2').textContent).toBe('Log Activity');
+  expect(dialog.querySelector('.dialog-body').textContent).toBe(
+    `Record activity for ${date(today)}. Steps and active calories are optional.`,
+  );
+  const labels = Array.from(dialog.querySelectorAll('label'));
+  expect(labels.map((label) => label.textContent)).toEqual([
+    'Activity type', 'Duration (min)', 'Steps (optional)', 'Active calories (kcal, optional)',
+  ]);
+  const [type, duration, steps, calories] = labels.map((label) => label.control);
+  expect(Array.from(type.options, (option) => option.textContent)).toEqual([
+    'Choose an activity', 'Walking', 'Running', 'Cycling', 'Cardio', 'Strength', 'Mobility', 'Other',
+  ]);
+  expect([type, duration, steps, calories].map((control) => control.required)).toEqual([
+    true, true, false, false,
+  ]);
+  expect([duration, steps, calories].map((control) => control.type)).toEqual([
+    'number', 'number', 'number',
+  ]);
+  expect(Array.from(dialog.querySelectorAll('.dialog-actions button'),
+    (action) => action.textContent)).toEqual(['Cancel', 'Save activity']);
+  expect(dialog.querySelector('button[aria-label="Close dialog"]')).not.toBeNull();
+
+  steps.value = '-1';
+  calories.value = '2.5';
+  await click(button('Save activity', dialog));
+  [type, duration, steps, calories].forEach(expectFieldError);
+  expect(dialog.open).toBe(true);
+  expect(steps.value).toBe('-1');
+  expect(store.getState()).toBe(initial);
+
+  await click(button('Cancel', dialog));
+  expect(container.querySelector('dialog')).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+  expect(store.getState()).toBe(initial);
+  await click(trigger);
+  const reopened = container.querySelector('dialog[open]');
+  expect(Array.from(reopened.querySelectorAll('select, input'),
+    (control) => control.value)).toEqual(['', '', '', '']);
+  expect(reopened.querySelector('[aria-invalid]')).toBeNull();
+});
+
+/** FEAT-001 / TASK-003 / AC-003: Edit Daily Goals prefills, rejects invalid edits, and discards drafts. */
+test('keeps goals prefilled on reopen and preserves all facts on invalid save or dismissal', async () => {
+  const { store } = await renderToday();
+  const initial = store.getState();
+  const { move, exercise, stand } = initial.snapshot.targets;
+  const expected = [move, exercise, stand].map(String);
+  const trigger = button('Edit daily goals');
+  await click(trigger);
+  const dialog = container.querySelector('dialog[open]');
+  expect(dialog.querySelector('h2').textContent).toBe('Edit Daily Goals');
+  const labels = Array.from(dialog.querySelectorAll('label'));
+  expect(labels.map((label) => label.textContent)).toEqual([
+    'Move (kcal)', 'Exercise (min)', 'Stand (hr)',
+  ]);
+  const inputs = labels.map((label) => label.control);
+  expect(inputs.map((input) => input.value)).toEqual(expected);
+  expect(inputs.every((input) => input.required && input.type === 'number')).toBe(true);
+  expect(Array.from(dialog.querySelectorAll('.dialog-actions button'),
+    (action) => action.textContent)).toEqual(['Cancel', 'Save goals']);
+
+  inputs[0].value = '';
+  inputs[1].value = '0';
+  inputs[2].value = '3.5';
+  await click(button('Save goals', dialog));
+  inputs.forEach(expectFieldError);
+  expect(dialog.open).toBe(true);
+  expect(store.getState()).toBe(initial);
+
+  await click(dialog.querySelector('button[aria-label="Close dialog"]'));
+  expect(container.querySelector('dialog')).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+  await click(trigger);
+  const reopened = container.querySelector('dialog[open]');
+  expect(Array.from(reopened.querySelectorAll('input'), (input) => input.value)).toEqual(expected);
+  expect(reopened.querySelector('[aria-invalid]')).toBeNull();
+  reopened.querySelector('input').value = '1';
+  await act(() => reopened.dispatchEvent(new Event('cancel', { cancelable: true })));
+  expect(container.querySelector('dialog')).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+  expect(store.getState()).toBe(initial);
+});
+
+/** FEAT-001 / TASK-003 / AC-003: Valid forms close and commit in memory if writes fail. */
+test('updates activity and goals, restores trigger focus, and warns when writes fail', async () => {
+  const { store } = await renderToday({ empty: true, failSave: true });
+  const logTrigger = button('Log activity');
+  await click(logTrigger);
+  const activity = container.querySelector('dialog[open]');
+  activity.querySelector('[name="activityType"]').value = 'walk';
+  activity.querySelector('[name="durationMinutes"]').value = '12';
+  await click(button('Save activity', activity));
+  expect(container.querySelector('dialog')).toBeNull();
+  expect(document.activeElement).toBe(logTrigger);
+  const { ledger } = store.getState().snapshot;
+  expect(ledger).toHaveLength(1);
+  expect(ledger[0]).toMatchObject({ activityType: 'walk', durationMs: 12 * MINUTE_MS });
+  expect(ledger[0]).not.toHaveProperty('steps');
+  expect(ledger[0]).not.toHaveProperty('activeCalories');
+
+  const goalsTrigger = button('Edit daily goals');
+  await click(goalsTrigger);
+  const goals = container.querySelector('dialog[open]');
+  goals.querySelector('[name="exercise"]').value = '20';
+  await click(button('Save goals', goals));
+  expect(container.querySelector('dialog')).toBeNull();
+  expect(document.activeElement).toBe(goalsTrigger);
+  expect(ringValues()[1]).toBe('12 / 20 min');
+  expect(store.getState().snapshot.ledger).toEqual(ledger);
+  expect(store.getState().persistence.status).toBe('save-failed');
+  expect(container.querySelector('[role="status"] .notice')?.textContent)
+    .toBe(store.getState().persistence.warning);
 });

@@ -1,13 +1,14 @@
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import ActivityRings from '../components/activity/ActivityRings.jsx';
+import EditDailyGoals from '../components/activity/EditDailyGoals.jsx';
+import LogActivity from '../components/activity/LogActivity.jsx';
 import WeeklyActivity from '../components/activity/WeeklyActivity.jsx';
-import { Button, Dialog, Error, Icon, MetricCard, Panel } from '../components/ui/index.jsx';
+import { Button, Icon, MetricCard, Panel } from '../components/ui/index.jsx';
 import { WorkoutArtwork } from '../components/workouts/WorkoutCard.jsx';
 import WorkoutDetails from '../components/workouts/WorkoutDetails.jsx';
-import { ACTIVITY_TYPES } from '../content/activityRules.js';
 import { selectSuggestedWorkout } from '../content/workouts.js';
 import { selectDailyActivity, selectExerciseStreak } from '../domain/activity.js';
-import { date, durationMinutes, formatActivityNumber, shortDate } from '../formats.js';
+import { durationMinutes, formatActivityNumber, shortDate } from '../formats.js';
 import { appStore, useAppState } from '../store/appStore.js';
 import { localDateKey } from '../store/localDate.js';
 
@@ -21,26 +22,6 @@ const metrics = [
   { field: 'heartRateBpm', label: 'Heart rate', unit: 'bpm', icon: 'heart', tone: 'move' },
   { field: 'sleepHours', label: 'Sleep', unit: 'hr', icon: 'moon' },
 ];
-
-const formSpecs = {
-  activity: {
-    title: 'Log Activity', save: 'Save activity', action: 'append-manual-activity',
-    fields: [
-      { name: 'activityType', label: 'Activity type', options: ACTIVITY_TYPES },
-      { name: 'durationMinutes', label: 'Duration (min)' },
-      { name: 'steps', label: 'Steps (optional)', optional: true },
-      { name: 'activeCalories', label: 'Active calories (kcal, optional)', optional: true },
-    ],
-  },
-  targets: {
-    title: 'Edit Daily Goals', save: 'Save goals', action: 'set-targets',
-    fields: [
-      { name: 'move', label: 'Move (kcal)' },
-      { name: 'exercise', label: 'Exercise (min)' },
-      { name: 'stand', label: 'Stand (hr)' },
-    ],
-  },
-};
 
 function useLocalToday() {
   const [today, setToday] = useState(() => localDateKey(new Date()));
@@ -138,69 +119,6 @@ function DailyMetrics({ day }) {
   );
 }
 
-function ActivityForm({ mode, today, targets, store, onClose, returnFocusRef }) {
-  const id = useId();
-  const [errors, setErrors] = useState({});
-  const spec = formSpecs[mode];
-  const isLog = mode === 'activity';
-
-  function save(event) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    const values = Object.fromEntries(spec.fields.map(({ name }) => [
-      name, form.elements.namedItem(name).validity.badInput ? 'invalid' : data.get(name),
-    ]));
-    const result = store.dispatch({ type: spec.action, [mode]: values });
-    if (result.ok) {
-      onClose();
-    } else {
-      setErrors(result.fieldErrors ?? { form: 'Changes could not be saved.' });
-    }
-  }
-
-  return (
-    <Dialog open title={spec.title} onClose={onClose} returnFocusRef={returnFocusRef}
-      primaryAction={{ label: spec.save, form: id }}>
-      <p className="dialog-body">
-        {isLog ? `Record activity for ${date(today)}. Steps and active calories are optional.`
-          : 'Change your targets without changing recorded activity. Stand uses sample data only.'}
-      </p>
-      <form className="form-grid" id={id} noValidate onSubmit={save}>
-        {spec.fields.map(({ name, label, optional, options }) => {
-          const inputId = `${id}-${name}`;
-          const inputProps = {
-            id: inputId,
-            name,
-            className: 'input',
-            required: !optional,
-            'aria-invalid': Boolean(errors[name]),
-            'aria-describedby': errors[name] ? `${inputId}-error` : undefined,
-          };
-          return (
-            <div className="field" key={name}>
-              <label htmlFor={inputId}>{label}</label>
-              {options ? (
-                <select {...inputProps} defaultValue="">
-                  <option value="">Choose an activity</option>
-                  {Object.entries(options).map(([value, text]) => (
-                    <option key={value} value={value}>{text}</option>
-                  ))}
-                </select>
-              ) : (
-                <input {...inputProps} type="number" inputMode="numeric" min={optional ? 0 : 1}
-                  step="1" defaultValue={isLog ? '' : targets[name]} />
-              )}
-              {errors[name] && <Error id={`${inputId}-error`}>{errors[name]}</Error>}
-            </div>
-          );
-        })}
-        {errors.form && <Error>{errors.form}</Error>}
-      </form>
-    </Dialog>
-  );
-}
-
 export default function Today({ store = appStore }) {
   const { snapshot } = useAppState(store);
   const today = useLocalToday();
@@ -263,9 +181,12 @@ export default function Today({ store = appStore }) {
       <WeeklyActivity snapshot={snapshot} today={today} />
       <WorkoutDetails open={dialog === 'workout'} workout={suggestion} onClose={closeDialog}
         returnFocusRef={trigger} />
-      {Object.hasOwn(formSpecs, dialog) && (
-        <ActivityForm key={dialog} mode={dialog} today={today} targets={snapshot.targets}
-          store={store} onClose={closeDialog} returnFocusRef={trigger} />
+      {dialog === 'activity' && (
+        <LogActivity today={today} store={store} onClose={closeDialog} returnFocusRef={trigger} />
+      )}
+      {dialog === 'targets' && (
+        <EditDailyGoals targets={snapshot.targets} store={store} onClose={closeDialog}
+          returnFocusRef={trigger} />
       )}
     </section>
   );
