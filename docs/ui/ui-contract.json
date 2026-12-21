@@ -1,0 +1,1166 @@
+{
+  "version": 1,
+  "source_sha256": "385c5b266b9e89aabaace476d02ad39c39f38888ff73bf41f6942326ec42556f",
+  "fallback": false,
+  "personas": [],
+  "nav": [
+    {
+      "group": "Activity space",
+      "items": [
+        {
+          "label": "Today",
+          "screen": "today"
+        },
+        {
+          "label": "Workouts",
+          "screen": "workouts"
+        },
+        {
+          "label": "Live Session",
+          "screen": "live-session"
+        },
+        {
+          "label": "Progress",
+          "screen": "progress"
+        },
+        {
+          "label": "Achievements",
+          "screen": "achievements"
+        }
+      ]
+    }
+  ],
+  "screens": [
+    {
+      "key": "today",
+      "name": "Today",
+      "tab": null,
+      "personas": [],
+      "headings": [
+        {
+          "level": 1,
+          "text": "Today"
+        },
+        {
+          "level": 2,
+          "text": "Activity rings"
+        },
+        {
+          "level": 2,
+          "text": "Total-body mobility"
+        },
+        {
+          "level": 2,
+          "text": "3-day exercise streak"
+        },
+        {
+          "level": 2,
+          "text": "Daily metrics"
+        },
+        {
+          "level": 3,
+          "text": "Steps"
+        },
+        {
+          "level": 3,
+          "text": "Active calories"
+        },
+        {
+          "level": 3,
+          "text": "Heart rate"
+        },
+        {
+          "level": 3,
+          "text": "Sleep"
+        },
+        {
+          "level": 2,
+          "text": "Weekly activity"
+        }
+      ],
+      "fields": [],
+      "actions": [
+        {
+          "label": "Log activity",
+          "element": "button",
+          "classes": [
+            "btn",
+            "btn-primary"
+          ]
+        },
+        {
+          "label": "Edit daily goals",
+          "element": "button",
+          "classes": [
+            "btn",
+            "btn-ghost"
+          ]
+        },
+        {
+          "label": "View workout",
+          "element": "button",
+          "classes": [
+            "btn",
+            "btn-secondary"
+          ]
+        },
+        {
+          "label": "View progress",
+          "element": "button",
+          "classes": [
+            "btn",
+            "btn-ghost"
+          ]
+        }
+      ],
+      "tables": [],
+      "statuses": [
+        "Daily goals",
+        "7 days"
+      ],
+      "states": [],
+      "dialogs": [
+        "log-activity",
+        "edit-daily-goals"
+      ]
+    },
+    {
+      "key": "workouts",
+      "name": "Workouts",
+      "tab": null,
+      "personas": [],
+      "headings": [
+        {
+          "level": 1,
+          "text": "Workouts"
+        },
+        {
+          "level": 2,
+          "text": "Explore workouts"
+        },
+        {
+          "level": 3,
+          "text": "Total-body mobility"
+        },
+        {
+          "level": 3,
+          "text": "Low-impact cardio"
+        },
+        {
+          "level": 3,
+          "text": "Everyday strength"
+        },
+        {
+          "level": 3,
+          "text": "Core and balance"
+        },
+        {
+          "level": 3,
+          "text": "Cardio intervals"
+        },
+        {
+          "level": 3,
+          "text": "Wind-down stretch"
+        }
+      ],
+      "fields": [
+        {
+          "label": "Search workouts",
+          "type": "search",
+          "required": false
+        }
+      ],
+      "actions": [
+        {
+          "label": "All",
+          "element": "button",
+          "classes": [
+            "btn",
+            "btn-secondary",
+            "chip"
+          ]
+        },
+        {
+          "label": "Cardio",
+          "element": "button",
+          "classes": [
+            "btn",
+            "btn-secondary",
+            "chip"
+          ]
+        },
+        {
+          "label": "Strength",
+          "element": "button",
+          "classes": [
+            "btn",
+            "btn-secondary",
+            "chip"
+          ]
+        },
+        {
+          "label": "Mobility",
+          "element": "button",
+          "classes": [
+            "btn",
+            "btn-secondary",
+            "chip"
+          ]
+        },
+        {
+          "label": "Beginner",
+          "element": "button",
+          "classes": [
+            "btn",
+            "btn-secondary",
+            "chip"
+          ]
+        },
+        {
+          "label": "Intermediate",
+          "element": "button",
+          "classes": [
+            "btn",
+            "btn-secondary",
+            "chip"
+          ]
+        },
+        {
+          "label": "View details",
+          "element": "button",
+          "classes": [
+            "btn",
+            "btn-secondary"
+          ]
+        }
+      ],
+      "tables": [],
+      "statuses": [
+        "All",
+        "Cardio",
+        "Strength",
+        "Mobility",
+        "Beginner",
+        "Intermediate"
+      ],
+      "states": [],
+      "dialogs": [
+        "workout-details"
+      ]
+    },
+    {
+      "key": "live-session",
+      "name": "Live Session",
+      "tab": null,
+      "personas": [],
+      "headings": [
+        {
+          "level": 1,
+          "text": "Live Session"
+        },
+        {
+          "level": 2,
+          "text": "No workout in progress"
+        }
+      ],
+      "fields": [],
+      "actions": [
+        {
+          "label": "Browse workouts",
+          "element": "button",
+          "classes": [
+            "btn",
+            "btn-primary"
+          ]
+        }
+      ],
+      "tables": [],
+      "statuses": [],
+      "states": [
+        {
+          "kind": "empty",
+          "text": "No workout in progress Choose a workout to start a guided session. Browse workouts"
+        }
+      ],
+      "dialogs": [
+        "confirm-ending-a-session"
+      ]
+    },
+    {
+      "key": "progress--week",
+      "name": "Progress",
+      "tab": "Week",
+      "personas": [],
+      "headings": [
+        {
+          "level": 1,
+          "text": "Progress"
+        },
+        {
+          "level": 2,
+          "text": "Activity trends"
+        },
+        {
+          "level": 3,
+          "text": "Steps"
+        },
+        {
+          "level": 3,
+          "text": "Exercise minutes"
+        },
+        {
+          "level": 3,
+          "text": "Active calories"
+        },
+        {
+          "level": 3,
+          "text": "Exercise calendar"
+        },
+        {
+          "level": 2,
+          "text": "Personal bests"
+        },
+        {
+          "level": 3,
+          "text": "Most steps"
+        },
+        {
+          "level": 3,
+          "text": "Most exercise"
+        },
+        {
+          "level": 3,
+          "text": "Most active calories"
+        }
+      ],
+      "fields": [],
+      "actions": [
+        {
+          "label": "18",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "19",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "20",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "21",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "22",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "23",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "24",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "25",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "26",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "27",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "28",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "29",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "30",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "1",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "2",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "3",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "4",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "5",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "6",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "7",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "8",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "9",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "10",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "11",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "12",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "13",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "14",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "15",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        }
+      ],
+      "tables": [],
+      "statuses": [
+        "Week",
+        "Month",
+        "7 days",
+        "Last 28 days"
+      ],
+      "states": [],
+      "dialogs": []
+    },
+    {
+      "key": "progress--month",
+      "name": "Progress",
+      "tab": "Month",
+      "personas": [],
+      "headings": [
+        {
+          "level": 1,
+          "text": "Progress"
+        },
+        {
+          "level": 2,
+          "text": "Activity trends"
+        },
+        {
+          "level": 3,
+          "text": "Steps"
+        },
+        {
+          "level": 3,
+          "text": "Exercise minutes"
+        },
+        {
+          "level": 3,
+          "text": "Active calories"
+        },
+        {
+          "level": 3,
+          "text": "Exercise calendar"
+        },
+        {
+          "level": 2,
+          "text": "Personal bests"
+        },
+        {
+          "level": 3,
+          "text": "Most steps"
+        },
+        {
+          "level": 3,
+          "text": "Most exercise"
+        },
+        {
+          "level": 3,
+          "text": "Most active calories"
+        }
+      ],
+      "fields": [],
+      "actions": [
+        {
+          "label": "18",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "19",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "20",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "21",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "22",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "23",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "24",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "25",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "26",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "27",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "28",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "29",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "30",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "1",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "2",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "3",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "4",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "5",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "6",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "7",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "8",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "9",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "10",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "11",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "12",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "13",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "14",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        },
+        {
+          "label": "15",
+          "element": "button",
+          "classes": [
+            "heat-day"
+          ]
+        }
+      ],
+      "tables": [],
+      "statuses": [
+        "Week",
+        "Month",
+        "30 days",
+        "Last 28 days"
+      ],
+      "states": [],
+      "dialogs": []
+    },
+    {
+      "key": "achievements",
+      "name": "Achievements",
+      "tab": null,
+      "personas": [],
+      "headings": [
+        {
+          "level": 1,
+          "text": "Achievements"
+        },
+        {
+          "level": 2,
+          "text": "First move"
+        },
+        {
+          "level": 2,
+          "text": "Badge wall"
+        }
+      ],
+      "fields": [],
+      "actions": [
+        {
+          "label": "First move Locked View badge details",
+          "element": "button",
+          "classes": [
+            "card",
+            "badge-card"
+          ]
+        },
+        {
+          "label": "Half-hour club Locked View badge details",
+          "element": "button",
+          "classes": [
+            "card",
+            "badge-card"
+          ]
+        },
+        {
+          "label": "Power hour Locked View badge details",
+          "element": "button",
+          "classes": [
+            "card",
+            "badge-card"
+          ]
+        },
+        {
+          "label": "Steady effort Locked View badge details",
+          "element": "button",
+          "classes": [
+            "card",
+            "badge-card"
+          ]
+        }
+      ],
+      "tables": [],
+      "statuses": [
+        "Locked"
+      ],
+      "states": [],
+      "dialogs": []
+    }
+  ],
+  "dialogs": [
+    {
+      "key": "workout-details",
+      "name": "Workout Details",
+      "screen": "workouts",
+      "personas": [],
+      "headings": [
+        {
+          "level": 2,
+          "text": "Workout Details"
+        },
+        {
+          "level": 3,
+          "text": "Total-body mobility"
+        },
+        {
+          "level": 4,
+          "text": "Exercises"
+        }
+      ],
+      "fields": [],
+      "actions": [
+        {
+          "label": "Close dialog",
+          "element": "button",
+          "classes": [
+            "btn",
+            "btn-secondary",
+            "btn-icon"
+          ]
+        },
+        {
+          "label": "Close",
+          "element": "button",
+          "classes": [
+            "btn",
+            "btn-secondary"
+          ]
+        },
+        {
+          "label": "Start",
+          "element": "button",
+          "classes": [
+            "btn",
+            "btn-primary"
+          ]
+        }
+      ],
+      "tables": [],
+      "statuses": [
+        "3 min",
+        "Low intensity",
+        "Beginner"
+      ],
+      "states": [],
+      "footer_actions": [
+        "Close",
+        "Start"
+      ]
+    },
+    {
+      "key": "log-activity",
+      "name": "Log Activity",
+      "screen": "today",
+      "personas": [],
+      "headings": [
+        {
+          "level": 2,
+          "text": "Log Activity"
+        }
+      ],
+      "fields": [
+        {
+          "label": "Activity type",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Choose an activity",
+            "Walking",
+            "Running",
+            "Cycling",
+            "Cardio",
+            "Strength",
+            "Mobility",
+            "Other"
+          ]
+        },
+        {
+          "label": "Duration (min)",
+          "type": "number",
+          "required": true
+        },
+        {
+          "label": "Steps (optional)",
+          "type": "number",
+          "required": false
+        },
+        {
+          "label": "Active calories (kcal, optional)",
+          "type": "number",
+          "required": false
+        }
+      ],
+      "actions": [
+        {
+          "label": "Close dialog",
+          "element": "button",
+          "classes": [
+            "btn",
+            "btn-secondary",
+            "btn-icon"
+          ]
+        },
+        {
+          "label": "Cancel",
+          "element": "button",
+          "classes": [
+            "btn",
+            "btn-secondary"
+          ]
+        },
+        {
+          "label": "Save activity",
+          "element": "button",
+          "classes": [
+            "btn",
+            "btn-primary"
+          ]
+        }
+      ],
+      "tables": [],
+      "statuses": [],
+      "states": [],
+      "footer_actions": [
+        "Cancel",
+        "Save activity"
+      ]
+    },
+    {
+      "key": "edit-daily-goals",
+      "name": "Edit Daily Goals",
+      "screen": "today",
+      "personas": [],
+      "headings": [
+        {
+          "level": 2,
+          "text": "Edit Daily Goals"
+        }
+      ],
+      "fields": [
+        {
+          "label": "Move (kcal)",
+          "type": "number",
+          "required": true
+        },
+        {
+          "label": "Exercise (min)",
+          "type": "number",
+          "required": true
+        },
+        {
+          "label": "Stand (hr)",
+          "type": "number",
+          "required": true
+        }
+      ],
+      "actions": [
+        {
+          "label": "Close dialog",
+          "element": "button",
+          "classes": [
+            "btn",
+            "btn-secondary",
+            "btn-icon"
+          ]
+        },
+        {
+          "label": "Cancel",
+          "element": "button",
+          "classes": [
+            "btn",
+            "btn-secondary"
+          ]
+        },
+        {
+          "label": "Save goals",
+          "element": "button",
+          "classes": [
+            "btn",
+            "btn-primary"
+          ]
+        }
+      ],
+      "tables": [],
+      "statuses": [],
+      "states": [],
+      "footer_actions": [
+        "Cancel",
+        "Save goals"
+      ]
+    },
+    {
+      "key": "confirm-ending-a-session",
+      "name": "Confirm Ending a Session",
+      "screen": "live-session",
+      "personas": [],
+      "headings": [
+        {
+          "level": 2,
+          "text": "Confirm Ending a Session"
+        }
+      ],
+      "fields": [],
+      "actions": [
+        {
+          "label": "Close dialog",
+          "element": "button",
+          "classes": [
+            "btn",
+            "btn-secondary",
+            "btn-icon"
+          ]
+        },
+        {
+          "label": "Cancel",
+          "element": "button",
+          "classes": [
+            "btn",
+            "btn-secondary"
+          ]
+        },
+        {
+          "label": "End session",
+          "element": "button",
+          "classes": [
+            "btn",
+            "btn-primary"
+          ]
+        }
+      ],
+      "tables": [],
+      "statuses": [],
+      "states": [],
+      "footer_actions": [
+        "Cancel",
+        "End session"
+      ]
+    }
+  ],
+  "formats": {
+    "examples": [
+      {
+        "fn": "date",
+        "input": "2026-01-04",
+        "output": "Jan 4, 2026"
+      },
+      {
+        "fn": "date",
+        "input": "2027-01-04",
+        "output": "Jan 4, 2027"
+      },
+      {
+        "fn": "dateTime",
+        "input": 1799055000000,
+        "output": "Jan 4, 2027, 9:30 AM UTC"
+      },
+      {
+        "fn": "period",
+        "input": [
+          2027,
+          1
+        ],
+        "output": "Q1 2027"
+      }
+    ]
+  },
+  "fonts": {
+    "body": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "h1": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "btn": "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif"
+  },
+  "prototype_only": [
+    {
+      "id": "browser-storage",
+      "description": "Uses browser-local storage for seeded history, activity, goals, theme, earned badges and unfinished sessions",
+      "selector": null
+    },
+    {
+      "id": "sample-data-notice",
+      "description": "Identifies sample-only dashboard metrics and included sample activity",
+      "selector": "#sample-notice"
+    },
+    {
+      "id": "sample-metric-notice",
+      "description": "Identifies heart rate and sleep as sample-only metrics",
+      "selector": "[data-sample-metric]"
+    },
+    {
+      "id": "sample-badge-notice",
+      "description": "Distinguishes sample badges from badges earned by the user",
+      "selector": "[data-sample-badge]"
+    }
+  ]
+}
