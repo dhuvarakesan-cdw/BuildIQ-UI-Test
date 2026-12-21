@@ -3,6 +3,8 @@ import { StrictMode, act, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import { Dialog } from './components/ui/index.jsx';
+import { workoutCatalog } from './content/workouts.js';
+import Workouts from './pages/Workouts.jsx';
 import { createAppStore } from './store/appStore.js';
 
 let container;
@@ -41,6 +43,14 @@ async function click(element) {
   await act(() => element.click());
 }
 
+async function search(input, query) {
+  await act(() => {
+    const { set } = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    set.call(input, query);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
 async function selectRoute(link) {
   await act(() => {
     window.history.replaceState(null, '', link.href);
@@ -70,6 +80,83 @@ const routePrimaryAction = jest.fn();
 function TodayView() {
   return <DialogView onPrimary={routePrimaryAction} />;
 }
+
+function DetailsFixture({ open, workout, onClose, returnFocusRef }) {
+  return <Dialog open={open} title={workout.name} onClose={onClose} returnFocusRef={returnFocusRef} />;
+}
+
+function WorkoutsWithDetails() {
+  return <Workouts Details={DetailsFixture} />;
+}
+
+/** FEAT-002 / TASK-002 / AC-002: Intersects search and chips, then clears all criteria. */
+test('combines the gallery criteria and recovers from no matches', async () => {
+  await render(<App />);
+  await selectRoute(container.querySelector('nav a[href="#/workouts"]'));
+
+  const input = container.querySelector('input[type="search"]');
+  const [all, cardio, , , beginner, intermediate] = container.querySelectorAll('.chip');
+  const count = container.querySelector('#workout-count');
+  const names = () => Array.from(container.querySelectorAll('.workout h3'), (title) => (
+    title.textContent
+  ));
+  const catalogNames = workoutCatalog.map(({ name }) => name);
+
+  expect(input.labels[0].textContent).toBe('Search workouts');
+  expect(names()).toEqual(catalogNames);
+  await click(cardio);
+  expect(names()).toEqual(['Rhythm walk', 'Rhythm surge']);
+  await click(beginner);
+  expect(names()).toEqual(['Rhythm walk']);
+  expect(count.textContent).toBe('1 workout');
+  expect(cardio.getAttribute('aria-pressed')).toBe('true');
+  expect(beginner.getAttribute('aria-pressed')).toBe('true');
+  await click(beginner);
+  expect(beginner.getAttribute('aria-pressed')).toBe('false');
+  expect(names()).toEqual(['Rhythm walk', 'Rhythm surge']);
+
+  await click(beginner);
+  await search(input, '  SuRgE  ');
+  expect(names()).toEqual([]);
+  expect(count.textContent).toBe('0 workouts');
+  expect(container.querySelector('.empty h2').textContent).toBe('No workouts found');
+  await click(intermediate);
+  expect(names()).toEqual(['Rhythm surge']);
+  await click(beginner);
+  const clear = container.querySelector('.empty button');
+  expect(clear.textContent).toBe('Clear filters');
+  await click(clear);
+  expect(input.value).toBe('');
+  expect(document.activeElement).toBe(input);
+  expect(all.getAttribute('aria-pressed')).toBe('true');
+  expect(beginner.getAttribute('aria-pressed')).toBe('false');
+  expect(names()).toEqual(catalogNames);
+});
+
+/** FEAT-002 / TASK-002 / AC-002: Preserves search and chip selections across details and theme. */
+test('keeps the gallery result set while details opens and the theme changes', async () => {
+  const store = createAppStore({ getStorage: () => ({ getItem: () => null, setItem: jest.fn() }) });
+  window.history.replaceState(null, '', '#/workouts');
+  await render(<App store={store} views={{ workouts: WorkoutsWithDetails }} />);
+  const input = container.querySelector('input[type="search"]');
+  const [, cardio, , , beginner] = container.querySelectorAll('.chip');
+  await click(cardio);
+  await click(beginner);
+  await search(input, 'rhythm');
+
+  const trigger = container.querySelector('.workout button');
+  await click(trigger);
+  expect(container.querySelector('dialog[open] h2').textContent).toBe('Rhythm walk');
+  await act(() => { store.dispatch({ type: 'set-theme', theme: 'dark' }); });
+  await click(container.querySelector('dialog button[aria-label="Close dialog"]'));
+
+  expect(container.querySelector('dialog')).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+  expect(input.value).toBe('rhythm');
+  expect(cardio.getAttribute('aria-pressed')).toBe('true');
+  expect(beginner.getAttribute('aria-pressed')).toBe('true');
+  expect(container.querySelector('#workout-count').textContent).toBe('1 workout');
+});
 
 /** FEAT-000 / TASK-003 / AC-004: Selects hash routes without running a pending action. */
 test('defaults to Today and selects shared routes without committing the dialog action', async () => {

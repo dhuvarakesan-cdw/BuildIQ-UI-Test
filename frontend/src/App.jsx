@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button, Icon, Notice } from './components/ui/index.jsx';
 import { date } from './formats.js';
+import Workouts from './pages/Workouts.jsx';
 import { RouteView, routes, useHashRoute } from './routing.jsx';
 import { appStore, useAppState } from './store/appStore.js';
 
@@ -88,7 +89,7 @@ export default function App({ views, store = appStore }) {
         </aside>
         <main id="main" ref={mainRef} tabIndex={-1}>
           <PersistenceWarning persistence={persistence} />
-          <RouteView key={current.id} route={current} views={views} />
+          <RouteView key={current.id} route={current} views={{ workouts: Workouts, ...views }} />
         </main>
       </div>
     </>

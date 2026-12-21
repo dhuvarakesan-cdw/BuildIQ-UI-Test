@@ -1,0 +1,13 @@
+[data-screen="workouts"] .workout figure {
+  flex-shrink: 0;
+}
+
+[data-screen="workouts"] .empty {
+  animation: card-enter var(--duration) ease-out;
+}
+
+@media (hover: none), (prefers-reduced-motion: reduce) {
+  [data-screen="workouts"] .workout:hover {
+    transform: none;
+  }
+}
