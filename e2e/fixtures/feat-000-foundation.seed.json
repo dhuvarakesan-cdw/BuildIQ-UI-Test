@@ -1,0 +1,11 @@
+{
+  "fixtures": {
+    "activity-shell-light-start": {
+      "initialHash": "",
+      "initialTheme": "light"
+    }
+  },
+  "scenarios": {
+    "FAC-001": ["activity-shell-light-start"]
+  }
+}
