@@ -3,7 +3,9 @@ import { StrictMode, act, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import { Dialog } from './components/ui/index.jsx';
+import { WORKOUT_START_EVENT } from './components/workouts/WorkoutDetails.jsx';
 import { workoutCatalog } from './content/workouts.js';
+import { durationMinutes, durationMinutesSeconds } from './formats.js';
 import Workouts from './pages/Workouts.jsx';
 import { createAppStore } from './store/appStore.js';
 
@@ -156,6 +158,68 @@ test('keeps the gallery result set while details opens and the theme changes', a
   expect(cardio.getAttribute('aria-pressed')).toBe('true');
   expect(beginner.getAttribute('aria-pressed')).toBe('true');
   expect(container.querySelector('#workout-count').textContent).toBe('1 workout');
+});
+
+/** 624e20a027d24754acc23486cb01f604 / TASK-003 / AC-003: Dismissal restores focus and Start sends only the selected ID. */
+test('shows the selected workout and starts only on explicit acceptance', async () => {
+  const [, workout] = workoutCatalog;
+  const onStart = jest.fn(({ detail }) => detail.accept());
+  window.addEventListener(WORKOUT_START_EVENT, onStart);
+
+  try {
+    window.history.replaceState(null, '', '#/workouts');
+    await render(<App />);
+    const trigger = container.querySelector(`button[aria-describedby="workout-title-${workout.id}"]`);
+    await click(trigger);
+
+    const dialog = container.querySelector('dialog[open]');
+    expect(dialog.querySelector('h2').textContent).toBe('Workout Details');
+    expect(document.activeElement).toBe(dialog.querySelector('h2'));
+    expect(dialog.querySelector('h3').textContent).toBe(workout.name);
+    expect(Array.from(dialog.querySelectorAll('.tag'), (tag) => tag.textContent)).toEqual([
+      durationMinutes(workout.durationMs), `${workout.intensity} intensity`, workout.difficulty,
+    ]);
+    expect(dialog.querySelector('h4').textContent).toBe('Exercises');
+    expect(Array.from(dialog.querySelectorAll('ol li'), (item) => item.textContent)).toEqual(
+      workout.exercises.map(({ name, durationMs }) => `${name}${durationMinutesSeconds(durationMs)}`),
+    );
+    const [close, start] = dialog.querySelectorAll('footer button');
+    expect([close.textContent, start.textContent]).toEqual(['Close', 'Start']);
+
+    await click(close);
+    expect(container.querySelector('dialog')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+
+    await click(trigger);
+    await click(container.querySelector('dialog button[aria-label="Close dialog"]'));
+    expect(container.querySelector('dialog')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+
+    await click(trigger);
+    await act(() => {
+      container.querySelector('dialog').dispatchEvent(new Event('cancel', { cancelable: true }));
+    });
+    expect(container.querySelector('dialog')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+    expect(onStart).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe('#/workouts');
+
+    await click(trigger);
+    const navigated = new Promise((resolve) => {
+      window.addEventListener('hashchange', resolve, { once: true });
+    });
+    await click(container.querySelector('dialog footer .btn-primary'));
+    expect(onStart).toHaveBeenCalledTimes(1);
+    expect(onStart.mock.calls[0][0].detail.workoutId).toBe(workout.id);
+    expect(window.location.hash).toBe('#/live-session');
+    await act(() => navigated);
+    expect(container.querySelector('dialog')).toBeNull();
+    const heading = container.querySelector('main h1');
+    expect(heading.textContent).toBe('Live Session');
+    expect(document.activeElement).toBe(heading);
+  } finally {
+    window.removeEventListener(WORKOUT_START_EVENT, onStart);
+  }
 });
 
 /** FEAT-000 / TASK-003 / AC-004: Selects hash routes without running a pending action. */

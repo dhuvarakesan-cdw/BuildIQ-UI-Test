@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Button, Empty, Filters, Icon } from '../components/ui/index.jsx';
 import WorkoutCard from '../components/workouts/WorkoutCard.jsx';
+import WorkoutDetails from '../components/workouts/WorkoutDetails.jsx';
 import { getWorkoutById, searchWorkouts } from '../content/workouts.js';
 
 const types = ['All', 'Cardio', 'Strength', 'Mobility'];
@@ -27,7 +28,7 @@ function FilterChips({ label, options, selected, onSelect }) {
   );
 }
 
-export default function Workouts({ Details }) {
+export default function Workouts({ Details = WorkoutDetails }) {
   const searchRef = useRef(null);
   const detailsTriggerRef = useRef(null);
   const [criteria, setCriteria] = useState(defaults);
