@@ -1,5 +1,8 @@
 import { expect, jest, test } from '@jest/globals';
 import { DEFAULT_THEME } from '../content/sampleHistory.js';
+import {
+  selectActivityRange, selectDailyActivity, selectExerciseStreak, selectRingRatios,
+} from '../domain/activity.js';
 import { createAppStore } from './appStore.js';
 import { SNAPSHOT_KEY, seedSnapshot } from './snapshot.js';
 
@@ -22,6 +25,134 @@ function memoryStorage(initialBytes = null) {
     read: () => bytes,
   };
 }
+
+/** FEAT-001 / TASK-001 / AC-001: Publishes shared totals and valid goals without editing seed rows. */
+test('logs recorded values locally and changes ring targets without replacing activity', () => {
+  const date = '2024-03-01';
+  const storage = memoryStorage();
+  const evaluateBadges = jest.fn(() => ['first-log']);
+  const store = createAppStore({ getStorage: () => storage, now: firstDay, evaluateBadges });
+  const seed = store.getState().snapshot;
+  const seedRows = JSON.stringify(seed.sampleRows);
+  const baseline = selectDailyActivity(seed, date);
+  const listener = jest.fn(() => store.getState());
+  store.subscribe(listener);
+
+  expect(store.dispatch({ type: 'append-manual-activity', activity: {
+    activityType: 'walk', durationMinutes: '2', steps: '  ', activeCalories: '3',
+  } })).toMatchObject({ ok: true, persistence: { status: 'saved' } });
+  const [published] = listener.mock.results;
+  const afterLog = published.value.snapshot;
+  expect(afterLog.ledger).toHaveLength(1);
+  const [entry] = afterLog.ledger;
+  expect(entry).toEqual({
+    id: expect.any(String), source: 'manual', date, activityType: 'walk',
+    durationMs: 120_000, activeCalories: 3,
+  });
+  expect(evaluateBadges).toHaveBeenCalledTimes(1);
+  expect(evaluateBadges).toHaveBeenCalledWith({ ledger: [entry], earnedBadgeIds: [], date });
+  expect(afterLog.earnedBadgeIds).toEqual(['first-log']);
+  expect(published.value.freshUnlockIds).toEqual(['first-log']);
+  const totals = selectDailyActivity(afterLog, date);
+  expect(totals).toEqual({
+    ...baseline,
+    exerciseMs: baseline.exerciseMs + 120_000,
+    activeCalories: baseline.activeCalories + 3,
+    entries: [entry],
+  });
+  expect(totals.sample).toBe(baseline.sample);
+
+  expect(store.dispatch({ type: 'set-targets', targets: { move: '1', exercise: '1', stand: '1' } }))
+    .toMatchObject({ ok: true, persistence: { status: 'saved' } });
+  const afterGoals = store.getState().snapshot;
+  expect(afterGoals.targets).toEqual({ move: 1, exercise: 1, stand: 1 });
+  expect(afterGoals.ledger).toBe(afterLog.ledger);
+  expect(afterGoals.sampleRows).toBe(seed.sampleRows);
+  expect(JSON.stringify(afterGoals.sampleRows)).toBe(seedRows);
+  expect(selectDailyActivity(afterGoals, date)).toEqual(totals);
+  expect(selectRingRatios(totals, afterGoals.targets)).toEqual({
+    move: totals.activeCalories, exercise: totals.exerciseMs / 60_000, stand: totals.standHours,
+  });
+  expect(selectRingRatios(totals, afterGoals.targets).exercise).toBeGreaterThan(1);
+  expect(evaluateBadges).toHaveBeenCalledTimes(1);
+  expect(listener).toHaveBeenCalledTimes(2);
+  expect(JSON.parse(storage.read())).toEqual(afterGoals);
+});
+
+/** FEAT-001 / TASK-001 / AC-001: Invalid fields never publish state, write, or evaluate badges. */
+test('returns field errors without publishing or persisting invalid changes', () => {
+  const storage = memoryStorage();
+  const evaluateBadges = jest.fn();
+  const store = createAppStore({ getStorage: () => storage, now: firstDay, evaluateBadges });
+  const before = store.getState();
+  const listener = jest.fn();
+  store.subscribe(listener);
+
+  expect(store.dispatch({ type: 'append-manual-activity', activity: {
+    activityType: 'toString', durationMinutes: '', steps: '-1', activeCalories: 'Infinity',
+  } })).toMatchObject({ ok: false, fieldErrors: {
+    activityType: expect.any(String), durationMinutes: expect.any(String),
+    steps: expect.any(String), activeCalories: expect.any(String),
+  } });
+  expect(store.dispatch({ type: 'set-targets', targets: { move: 0, exercise: NaN, stand: 1.5 } }))
+    .toMatchObject({ ok: false, fieldErrors: {
+      move: expect.any(String), exercise: expect.any(String), stand: expect.any(String),
+    } });
+  expect(store.dispatch({ type: 'append-manual-activity', activity: {
+    activityType: 'walk', durationMinutes: Number.MAX_SAFE_INTEGER,
+  } })).toMatchObject({ ok: false, fieldErrors: { durationMinutes: expect.any(String) } });
+  expect(store.getState()).toBe(before);
+  expect(listener).not.toHaveBeenCalled();
+  expect(evaluateBadges).not.toHaveBeenCalled();
+  expect(storage.setItem).toHaveBeenCalledTimes(1);
+});
+
+/** FEAT-001 / TASK-001 / AC-001: Valid activity publishes on the new local day even if saving fails. */
+test('keeps valid same-page totals when saving fails after local rollover', () => {
+  const storage = memoryStorage();
+  const now = jest.fn(firstDay);
+  const store = createAppStore({ getStorage: () => storage, now });
+  const before = store.getState().snapshot;
+  now.mockImplementation(laterDay);
+  storage.setItem.mockImplementationOnce(() => { throw new Error('Storage full'); });
+  const listener = jest.fn(store.getState);
+  store.subscribe(listener);
+
+  expect(store.dispatch({ type: 'append-manual-activity', activity: {
+    activityType: 'run', durationMinutes: 1, steps: '12', activeCalories: '0',
+  } })).toMatchObject({ ok: true, persistence: { status: 'save-failed' } });
+  const [{ value }] = listener.mock.results;
+  expect(value.persistence.status).toBe('save-failed');
+  expect(value.snapshot.sampleRows).toBe(before.sampleRows);
+  expect(selectDailyActivity(value.snapshot, '2024-03-02')).toMatchObject({
+    exerciseMs: 60_000, steps: 12, activeCalories: 0,
+    standHours: null, heartRateBpm: null, sleepHours: null, sample: null,
+    entries: [{ source: 'manual', steps: 12, activeCalories: 0 }],
+  });
+  expect(JSON.parse(storage.read())).toEqual(before);
+});
+
+/** FEAT-001 / TASK-001 / AC-001: Shared selectors combine sources across a local calendar range. */
+test('uses positive recorded exercise from all sources for consecutive local days', () => {
+  const start = '2024-03-09';
+  const end = '2024-03-13';
+  const fixture = {
+    sampleRows: [{ date: start, source: 'sample', exerciseMs: 9 },
+      { date: '2024-03-12', source: 'sample', exerciseMs: 0, steps: 30 }],
+    ledger: [{ date: '2024-03-10', source: 'manual', durationMs: 11, steps: 15 },
+      { date: '2024-03-11', source: 'session', durationMs: 13 }],
+  };
+  const days = selectActivityRange(fixture, start, end);
+  expect(days.map(({ date }) => date)).toEqual([start, '2024-03-10', '2024-03-11', '2024-03-12', end]);
+  expect(days.map(({ exerciseMs }) => exerciseMs)).toEqual([9, 11, 13, 0, 0]);
+  expect(days[2].entries[0]).toBe(fixture.ledger[1]);
+  expect(selectExerciseStreak(fixture, '2024-03-11')).toBe(3);
+  expect(selectExerciseStreak(fixture, '2024-03-12', { carryYesterday: true })).toBe(3);
+  expect(selectExerciseStreak(fixture, '2024-03-12', { carryYesterday: false })).toBe(0);
+  expect(selectExerciseStreak(fixture, end, { carryYesterday: true })).toBe(0);
+  expect(selectRingRatios(days[4], { move: 0, exercise: 1, stand: 1 }))
+    .toEqual({ move: null, exercise: 0, stand: null });
+});
 
 /**
  * TASK-001 / AC-001; FEAT-006 / TASK-003 / AC-005:
