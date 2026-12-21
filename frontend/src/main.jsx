@@ -5,6 +5,7 @@ import { appStore } from './store/appStore.js';
 import './styles/tokens.css';
 import './styles/components.css';
 import './styles/foundation.css';
+import './components/workouts/workouts.css';
 
 const container = document.getElementById('root');
 
