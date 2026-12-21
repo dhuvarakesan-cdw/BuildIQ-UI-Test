@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Button, Icon } from './components/ui/index.jsx';
+import { Button, Icon, Notice } from './components/ui/index.jsx';
 import { date } from './formats.js';
 import { RouteView, routes, useHashRoute } from './routing.jsx';
+import { appStore, useAppState } from './store/appStore.js';
 
 function Brand() {
   return (
@@ -12,12 +13,25 @@ function Brand() {
   );
 }
 
-export default function App({ views, themeBinding }) {
+function PersistenceWarning({ persistence }) {
+  const { status, warning } = persistence;
+
+  return (
+    <div role="status">
+      {warning && (
+        <Notice role={undefined}>
+          {warning}
+          {status === 'invalid' && ' Clear this site’s data and reload to save changes again.'}
+        </Notice>
+      )}
+    </div>
+  );
+}
+
+export default function App({ views, store = appStore }) {
   const current = useHashRoute();
-  const [localTheme, setLocalTheme] = useState('light');
+  const { snapshot: { theme }, persistence } = useAppState(store);
   const [topDate] = useState(() => date(new Date()));
-  const theme = themeBinding?.theme ?? localTheme;
-  const setTheme = themeBinding?.setTheme ?? setLocalTheme;
   const dark = theme === 'dark';
   const mainRef = useRef(null);
   const previousRoute = useRef(current);
@@ -55,7 +69,7 @@ export default function App({ views, themeBinding }) {
               variant="icon"
               aria-label="Dark theme"
               aria-pressed={dark}
-              onClick={() => setTheme(dark ? 'light' : 'dark')}
+              onClick={() => store.dispatch({ type: 'set-theme', theme: dark ? 'light' : 'dark' })}
             >
               <Icon name={dark ? 'sun' : 'moon'} />
             </Button>
@@ -73,6 +87,7 @@ export default function App({ views, themeBinding }) {
           </nav>
         </aside>
         <main id="main" ref={mainRef} tabIndex={-1}>
+          <PersistenceWarning persistence={persistence} />
           <RouteView key={current.id} route={current} views={views} />
         </main>
       </div>

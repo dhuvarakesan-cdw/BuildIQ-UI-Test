@@ -1,0 +1,121 @@
+{
+  "fixtures": {
+    "first-use-day-change": {
+      "clock": {
+        "initialLocalDate": "2027-01-31",
+        "reopenLocalDate": "2027-02-01"
+      },
+      "storage": { "snapshot": null },
+      "actions": [
+        { "type": "set-theme", "theme": "dark" },
+        { "type": "set-targets", "targets": { "move": 385, "exercise": 23, "stand": 7 } },
+        {
+          "type": "append-manual-activity",
+          "entry": {
+            "id": "first-use-walk",
+            "source": "manual",
+            "date": "2027-01-31",
+            "activityType": "walk",
+            "durationMs": 780000,
+            "steps": 1085,
+            "activeCalories": 57
+          }
+        }
+      ]
+    },
+    "blocked-storage": {
+      "clock": { "initialLocalDate": "2027-03-04" },
+      "storage": { "accessError": "SecurityError" },
+      "actions": [{ "type": "set-theme", "theme": "dark" }]
+    },
+    "full-storage": {
+      "clock": { "initialLocalDate": "2027-03-05" },
+      "storage": {
+        "writeError": "QuotaExceededError",
+        "snapshot": {
+          "version": 1,
+          "sampleAnchor": "2027-03-03",
+          "sampleRows": [],
+          "ledger": [],
+          "targets": { "move": 392, "exercise": 21, "stand": 6 },
+          "theme": "light",
+          "earnedBadgeIds": [],
+          "checkpoint": null
+        }
+      },
+      "actions": [{ "type": "set-theme", "theme": "dark" }]
+    },
+    "unsupported-storage-version": {
+      "clock": { "initialLocalDate": "2027-03-06" },
+      "storage": {
+        "snapshot": {
+          "version": 97,
+          "sampleAnchor": "2027-03-02",
+          "sampleRows": [],
+          "ledger": [],
+          "targets": { "move": 410, "exercise": 29, "stand": 8 },
+          "theme": "dark",
+          "earnedBadgeIds": [],
+          "checkpoint": null
+        }
+      },
+      "actions": [{ "type": "set-theme", "theme": "dark" }]
+    },
+    "unreadable-storage": {
+      "clock": { "initialLocalDate": "2027-03-07" },
+      "storage": { "snapshotBytes": "{\"version\":1,\"theme\":" },
+      "actions": [{ "type": "set-theme", "theme": "dark" }]
+    },
+    "saved-activity-and-paused-workout": {
+      "clock": {
+        "initialLocalDate": "2027-04-30",
+        "reopenLocalDate": "2027-05-01"
+      },
+      "storage": {
+        "snapshot": {
+          "version": 1,
+          "sampleAnchor": "2027-04-30",
+          "sampleRows": [
+            {
+              "source": "sample",
+              "date": "2027-04-29",
+              "exerciseMs": 660000,
+              "steps": 2371,
+              "activeCalories": 143,
+              "standHours": 5,
+              "heartRateBpm": 76,
+              "sleepHours": 6.3
+            }
+          ],
+          "ledger": [
+            {
+              "id": "saved-morning-walk",
+              "source": "manual",
+              "date": "2027-04-30",
+              "activityType": "walk",
+              "durationMs": 1020000,
+              "steps": 1367,
+              "activeCalories": 69
+            }
+          ],
+          "targets": { "move": 415, "exercise": 27, "stand": 9 },
+          "theme": "dark",
+          "earnedBadgeIds": [],
+          "checkpoint": {
+            "sessionId": "saved-paused-session",
+            "workoutId": "fixture-mobility-workout",
+            "exerciseIndex": 1,
+            "remainingMs": 19000,
+            "activeMs": 46000
+          }
+        }
+      }
+    }
+  },
+  "scenarios": {
+    "FAC-001": ["first-use-day-change", "saved-activity-and-paused-workout"],
+    "FAC-002": ["blocked-storage", "full-storage"],
+    "FAC-003": ["unsupported-storage-version", "unreadable-storage"],
+    "FAC-004": ["saved-activity-and-paused-workout"]
+  }
+}

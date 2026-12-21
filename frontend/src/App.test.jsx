@@ -3,6 +3,7 @@ import { StrictMode, act, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import { Dialog } from './components/ui/index.jsx';
+import { createAppStore } from './store/appStore.js';
 
 let container;
 let root;
@@ -94,25 +95,87 @@ test('defaults to Today and selects shared routes without committing the dialog 
   }
 });
 
-/** FEAT-000 / TASK-003 / AC-004: Applies the bound theme without changing the selected route. */
-test('requests theme changes from the binding on the selected route', async () => {
-  window.history.replaceState(null, '', '#/progress');
-  const setTheme = jest.fn();
-  await render(<App themeBinding={{ theme: 'dark', setTheme }} />);
+/** 963bd53e231f49a7a0ede8ddaeb8c47a / TASK-002 / AC-003: Preserves the view and restores the saved theme. */
+test('persists theme and applies store updates without resetting the route or open dialog', async () => {
+  let saved = null;
+  const storage = {
+    getItem: () => saved,
+    setItem: (key, value) => { saved = value; },
+  };
+  const options = { getStorage: () => storage };
+  const store = createAppStore(options);
+  const views = { workouts: TodayView };
+  window.history.replaceState(null, '', '#/workouts');
+  await render(<App store={store} views={views} />);
   const toggle = container.querySelector('button[aria-label="Dark theme"]');
+
+  await click(toggle);
+  expect(store.getState().snapshot.theme).toBe('dark');
   expect(toggle.getAttribute('aria-pressed')).toBe('true');
   expect(document.documentElement.style.colorScheme).toBe('dark');
 
-  await click(toggle);
-  expect(setTheme).toHaveBeenCalledTimes(1);
-  expect(setTheme).toHaveBeenCalledWith('light');
-  expect(toggle.getAttribute('aria-pressed')).toBe('true');
-
-  await render(<App themeBinding={{ theme: 'light', setTheme }} />);
-  expect(toggle.getAttribute('aria-pressed')).toBe('false');
+  await click(container.querySelector('main > button'));
+  const dialog = container.querySelector('dialog[open]');
+  expect(dialog).not.toBeNull();
+  await act(() => { store.dispatch({ type: 'set-theme', theme: 'light' }); });
+  expect(container.querySelector('dialog[open]')).toBe(dialog);
   expect(document.documentElement.style.colorScheme).toBe('light');
-  expect(window.location.hash).toBe('#/progress');
-  expect(container.querySelector('nav [aria-current="page"]').textContent).toBe('Progress');
+  expect(window.location.hash).toBe('#/workouts');
+
+  await click(dialog.querySelector('button[aria-label="Close dialog"]'));
+  await click(toggle);
+  await render(<App key="reloaded" store={createAppStore(options)} views={views} />);
+  expect(container.querySelector('button[aria-label="Dark theme"]')
+    .getAttribute('aria-pressed')).toBe('true');
+  expect(document.documentElement.style.colorScheme).toBe('dark');
+  expect(container.querySelector('nav [aria-current="page"]').textContent).toBe('Workouts');
+});
+
+/** 963bd53e231f49a7a0ede8ddaeb8c47a / TASK-002 / AC-004: Failed saves are visible without blocking actions. */
+test('reports a failed save across navigation and clears the warning after a successful save', async () => {
+  const storage = { getItem: () => null, setItem: jest.fn() };
+  const store = createAppStore({ getStorage: () => storage });
+  await render(<App store={store} views={{ workouts: TodayView }} />);
+  const status = container.querySelector('main [role="status"]');
+  expect(status.textContent).toBe('');
+
+  storage.setItem.mockImplementationOnce(() => { throw new DOMException('Full', 'QuotaExceededError'); });
+  const targets = { move: 450, exercise: 35, stand: 9 };
+  await act(() => { store.dispatch({ type: 'set-targets', targets }); });
+  expect(status.textContent).toMatch(/could not be saved.*reload/);
+  expect(status.textContent).not.toContain('Clear');
+  expect(store.getState().snapshot.targets).toEqual(targets);
+
+  const workouts = container.querySelector('nav a[href="#/workouts"]');
+  await selectRoute(workouts);
+  expect(workouts.getAttribute('aria-current')).toBe('page');
+  expect(container.querySelector('main [role="status"]')).toBe(status);
+  await click(container.querySelector('main > button'));
+  expect(container.querySelector('dialog[open]')).not.toBeNull();
+  await click(container.querySelector('dialog button[aria-label="Close dialog"]'));
+
+  await click(container.querySelector('button[aria-label="Dark theme"]'));
+  expect(status.textContent).toBe('');
+});
+
+/** 963bd53e231f49a7a0ede8ddaeb8c47a / TASK-002 / AC-004: Distinguishes unreadable data from blocked storage. */
+test.each([
+  ['unreadable', () => '{not a snapshot', /could not be read.*temporary.*Clear this site’s data/],
+  ['blocked', () => { throw new DOMException('Blocked', 'SecurityError'); }, /storage is unavailable/],
+])('keeps theme changes usable with %s storage', async (label, getItem, message) => {
+  const storage = { getItem, setItem: jest.fn(), clear: jest.fn(), removeItem: jest.fn() };
+  const store = createAppStore({ getStorage: () => storage });
+  await render(<App store={store} />);
+  const status = container.querySelector('main [role="status"]');
+  expect(status.textContent).toMatch(message);
+
+  const toggle = container.querySelector('button[aria-label="Dark theme"]');
+  await click(toggle);
+  expect(toggle.getAttribute('aria-pressed')).toBe('true');
+  expect(status.textContent).toMatch(message);
+  expect(storage.setItem).not.toHaveBeenCalled();
+  expect(storage.clear).not.toHaveBeenCalled();
+  expect(storage.removeItem).not.toHaveBeenCalled();
 });
 
 /** FEAT-000 / TASK-003 / AC-004: Dismisses via Cancel or Close without running the action. */
