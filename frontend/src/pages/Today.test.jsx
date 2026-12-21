@@ -1,20 +1,23 @@
-import { afterEach, beforeEach, expect, test } from '@jest/globals';
+import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
 import { act, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from '../App.jsx';
 import { MINUTE_MS } from '../content/activityRules.js';
 import { selectSuggestedWorkout } from '../content/workouts.js';
 import { selectActivityRange, selectDailyActivity, selectExerciseStreak } from '../domain/activity.js';
-import { date, formatActivityNumber } from '../formats.js';
+import { date, formatActivityNumber, shortDate } from '../formats.js';
 import { createAppStore } from '../store/appStore.js';
 import { addLocalDays, localDateKey } from '../store/localDate.js';
-import { seedSnapshot } from '../store/snapshot.js';
+import { seedSnapshot, SNAPSHOT_KEY } from '../store/snapshot.js';
 
 let container;
 let root;
 let dialogShim;
+let matchMediaDescriptor;
 
 beforeEach(() => {
+  jest.useFakeTimers({ now: new Date(2024, 1, 29, 12), doNotFake: ['queueMicrotask'] });
+  matchMediaDescriptor = Object.getOwnPropertyDescriptor(window, 'matchMedia');
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   window.history.replaceState(null, '', '#/today');
   container = document.createElement('div');
@@ -29,6 +32,13 @@ beforeEach(() => {
 
 afterEach(async () => {
   await act(() => root.unmount());
+  jest.restoreAllMocks();
+  jest.useRealTimers();
+  if (matchMediaDescriptor) {
+    Object.defineProperty(window, 'matchMedia', matchMediaDescriptor);
+  } else {
+    delete window.matchMedia;
+  }
   container.remove();
   if (dialogShim) {
     delete HTMLDialogElement.prototype.showModal;
@@ -43,18 +53,26 @@ async function renderToday({ empty = false, failSave = false } = {}) {
   const today = localDateKey(now);
   const seed = seedSnapshot(now);
   let saved = JSON.stringify(empty ? { ...seed, sampleRows: [] } : seed);
-  const store = createAppStore({
-    now: () => now,
-    getStorage: () => ({
-      getItem: () => saved,
-      setItem: (key, value) => {
-        if (failSave) throw new DOMException('Storage is full', 'QuotaExceededError');
-        saved = value;
-      },
+  const storage = {
+    getItem: (key) => (key === SNAPSHOT_KEY ? saved : null),
+    setItem: jest.fn((key, value) => {
+      if (key !== SNAPSHOT_KEY) return;
+      if (failSave) throw new DOMException('Storage is full', 'QuotaExceededError');
+      saved = value;
     }),
-  });
+  };
+  const openStore = () => createAppStore({ getStorage: () => storage });
+  const store = openStore();
   await act(() => root.render(<StrictMode><App store={store} /></StrictMode>));
-  return { store, today };
+  return { store, today, openStore, storage };
+}
+
+async function reloadToday(openStore) {
+  await act(() => root.unmount());
+  root = createRoot(container);
+  const store = openStore();
+  await act(() => root.render(<StrictMode><App store={store} /></StrictMode>));
+  return store;
 }
 
 function button(label, scope = container) {
@@ -172,9 +190,11 @@ function expectFieldError(control) {
 }
 
 /** FEAT-001 / TASK-003 / AC-003: Log Activity matches the digest and rejects invalid drafts. */
+/** FEAT-001 / TASK-004 / AC-004: Invalid and canceled logs leave storage and totals untouched. */
 test('keeps incomplete and invalid activity drafts local, then clears them on Cancel', async () => {
-  const { store, today } = await renderToday();
+  const { store, today, storage } = await renderToday();
   const initial = store.getState();
+  const initialRings = ringValues();
   const trigger = button('Log activity');
   await click(trigger);
   const dialog = container.querySelector('dialog[open]');
@@ -207,11 +227,19 @@ test('keeps incomplete and invalid activity drafts local, then clears them on Ca
   expect(dialog.open).toBe(true);
   expect(steps.value).toBe('-1');
   expect(store.getState()).toBe(initial);
+  expect(ringValues()).toEqual(initialRings);
+  expect(storage.setItem).not.toHaveBeenCalled();
 
+  type.value = 'walk';
+  duration.value = '7';
+  steps.value = '240';
+  calories.value = '18';
   await click(button('Cancel', dialog));
   expect(container.querySelector('dialog')).toBeNull();
   expect(document.activeElement).toBe(trigger);
   expect(store.getState()).toBe(initial);
+  expect(ringValues()).toEqual(initialRings);
+  expect(storage.setItem).not.toHaveBeenCalled();
   await click(trigger);
   const reopened = container.querySelector('dialog[open]');
   expect(Array.from(reopened.querySelectorAll('select, input'),
@@ -220,9 +248,11 @@ test('keeps incomplete and invalid activity drafts local, then clears them on Ca
 });
 
 /** FEAT-001 / TASK-003 / AC-003: Edit Daily Goals prefills, rejects invalid edits, and discards drafts. */
+/** FEAT-001 / TASK-004 / AC-004: Invalid and dismissed goals never write or update targets. */
 test('keeps goals prefilled on reopen and preserves all facts on invalid save or dismissal', async () => {
-  const { store } = await renderToday();
+  const { store, storage } = await renderToday();
   const initial = store.getState();
+  const initialRings = ringValues();
   const { move, exercise, stand } = initial.snapshot.targets;
   const expected = [move, exercise, stand].map(String);
   const trigger = button('Edit daily goals');
@@ -246,6 +276,7 @@ test('keeps goals prefilled on reopen and preserves all facts on invalid save or
   inputs.forEach(expectFieldError);
   expect(dialog.open).toBe(true);
   expect(store.getState()).toBe(initial);
+  expect(storage.setItem).not.toHaveBeenCalled();
 
   await click(dialog.querySelector('button[aria-label="Close dialog"]'));
   expect(container.querySelector('dialog')).toBeNull();
@@ -259,11 +290,15 @@ test('keeps goals prefilled on reopen and preserves all facts on invalid save or
   expect(container.querySelector('dialog')).toBeNull();
   expect(document.activeElement).toBe(trigger);
   expect(store.getState()).toBe(initial);
+  expect(ringValues()).toEqual(initialRings);
+  expect(storage.setItem).not.toHaveBeenCalled();
 });
 
 /** FEAT-001 / TASK-003 / AC-003: Valid forms close and commit in memory if writes fail. */
+/** FEAT-001 / TASK-004 / AC-004: Failed writes update this page but leave durable data unchanged. */
 test('updates activity and goals, restores trigger focus, and warns when writes fail', async () => {
-  const { store } = await renderToday({ empty: true, failSave: true });
+  const { store, storage, openStore } = await renderToday({ empty: true, failSave: true });
+  const initial = storage.getItem(SNAPSHOT_KEY);
   const logTrigger = button('Log activity');
   await click(logTrigger);
   const activity = container.querySelector('dialog[open]');
@@ -277,6 +312,9 @@ test('updates activity and goals, restores trigger focus, and warns when writes 
   expect(ledger[0]).toMatchObject({ activityType: 'walk', durationMs: 12 * MINUTE_MS });
   expect(ledger[0]).not.toHaveProperty('steps');
   expect(ledger[0]).not.toHaveProperty('activeCalories');
+  expect(ringValues()[1]).toMatch(/^12 \/ /);
+  expect(window.location.hash).toBe('#/today');
+  expect(store.getState().persistence.status).toBe('save-failed');
 
   const goalsTrigger = button('Edit daily goals');
   await click(goalsTrigger);
@@ -290,4 +328,103 @@ test('updates activity and goals, restores trigger focus, and warns when writes 
   expect(store.getState().persistence.status).toBe('save-failed');
   expect(container.querySelector('[role="status"] .notice')?.textContent)
     .toBe(store.getState().persistence.warning);
+  expect(storage.setItem).toHaveBeenCalledTimes(2);
+  expect(storage.getItem(SNAPSHOT_KEY)).toBe(initial);
+  expect(openStore().getState().snapshot).toEqual(JSON.parse(initial));
+});
+
+/** FEAT-001 / TASK-004 / AC-004: Saves commit without animation and restore after reload. */
+test.each([false, true])('saves and reloads activity and goals (reduced motion: %s)', async (
+  reducedMotion,
+) => {
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    value: jest.fn(() => ({ matches: reducedMotion })),
+  });
+  const frames = jest.spyOn(window, 'requestAnimationFrame').mockReturnValue(1);
+  const { store, today, storage, openStore } = await renderToday({ empty: true });
+  if (reducedMotion) {
+    expect(frames).not.toHaveBeenCalled();
+  } else {
+    expect(frames).toHaveBeenCalled();
+  }
+
+  await click(button('Log activity'));
+  const activity = container.querySelector('dialog[open]');
+  activity.querySelector('[name="activityType"]').value = 'walk';
+  activity.querySelector('[name="durationMinutes"]').value = '5';
+  activity.querySelector('[name="steps"]').value = '240';
+  activity.querySelector('[name="activeCalories"]').value = '65';
+  await click(button('Save activity', activity));
+  expect(container.querySelector('dialog')).toBeNull();
+  expect(metric('Steps')).toBe('240');
+  expect(metric('Active calories')).toBe('65 kcal');
+  const beforeGoals = store.getState().snapshot;
+  expect(beforeGoals.ledger).toEqual([{
+    id: expect.any(String), source: 'manual', date: today, activityType: 'walk',
+    durationMs: 5 * MINUTE_MS, steps: 240, activeCalories: 65,
+  }]);
+  expect(storage.setItem).toHaveBeenCalledTimes(1);
+
+  await click(button('Edit daily goals'));
+  const goals = container.querySelector('dialog[open]');
+  goals.querySelector('[name="move"]').value = '55';
+  goals.querySelector('[name="exercise"]').value = '4';
+  await click(button('Save goals', goals));
+  expect(container.querySelector('dialog')).toBeNull();
+  expect(window.location.hash).toBe('#/today');
+  expect(ringValues().slice(0, 2)).toEqual(['65 / 55 kcal', '5 / 4 min']);
+  const afterGoals = store.getState().snapshot;
+  expect(afterGoals).toEqual({
+    ...beforeGoals, targets: { ...beforeGoals.targets, move: 55, exercise: 4 },
+  });
+  expect(afterGoals.ledger).toBe(beforeGoals.ledger);
+  expect(store.getState().persistence.status).toBe('saved');
+  expect(storage.setItem).toHaveBeenCalledTimes(2);
+  expect(JSON.parse(storage.getItem(SNAPSHOT_KEY))).toEqual(afterGoals);
+
+  const reloaded = await reloadToday(openStore);
+  expect(reloaded.getState().snapshot).toEqual(afterGoals);
+  expect(ringValues().slice(0, 2)).toEqual(['65 / 55 kcal', '5 / 4 min']);
+  const todayPoint = Array.from(container.querySelectorAll('.chart-hit')).at(-1);
+  await act(() => todayPoint.focus());
+  expect(container.querySelector('.tooltip')?.textContent).toBe(`${date(today)} · 65 kcal`);
+  expect(storage.setItem).toHaveBeenCalledTimes(2);
+});
+
+/** FEAT-001 / TASK-004 / AC-004: Local midnight advances today's forms, totals and chart. */
+test('rolls over at local midnight and keeps each save on its own calendar day', async () => {
+  jest.setSystemTime(new Date(2024, 1, 29, 23, 59, 59));
+  const { store } = await renderToday({ empty: true });
+  const records = [
+    { day: '2024-02-29', calories: '28' },
+    { day: '2024-03-01', calories: '53' },
+  ];
+
+  async function save({ day, calories }) {
+    await click(button('Log activity'));
+    const dialog = container.querySelector('dialog[open]');
+    expect(dialog.querySelector('.dialog-body').textContent).toContain(date(day));
+    dialog.querySelector('[name="activityType"]').value = 'walk';
+    dialog.querySelector('[name="durationMinutes"]').value = '2';
+    dialog.querySelector('[name="activeCalories"]').value = calories;
+    await click(button('Save activity', dialog));
+    expect(metric('Active calories')).toBe(`${calories} kcal`);
+  }
+
+  await save(records[0]);
+  await act(() => { jest.advanceTimersByTime(1_000); });
+  expect(metric('Active calories')).toBe('0 kcal');
+  expect(container.textContent).toContain(shortDate(records[1].day));
+  await save(records[1]);
+
+  expect(store.getState().snapshot.ledger.map(({ date: day, activeCalories }) => ({
+    day, calories: String(activeCalories),
+  }))).toEqual(records);
+  const points = Array.from(container.querySelectorAll('.chart-hit'));
+  expect(points).toHaveLength(7);
+  expect(points[0].getAttribute('aria-label')).toBe(`${date('2024-02-24')} · 0 kcal`);
+  expect(points.slice(-2).map((point) => point.getAttribute('aria-label'))).toEqual(
+    records.map(({ day, calories }) => `${date(day)} · ${calories} kcal`),
+  );
 });
