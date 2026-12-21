@@ -1,0 +1,108 @@
+{
+  "fixtures": {
+    "combined-filters-and-search": {
+      "workouts": {
+        "lantern-footwork": {
+          "id": "lantern-footwork",
+          "name": "Lantern footwork",
+          "type": "Cardio",
+          "difficulty": "Beginner",
+          "intensity": "Steady",
+          "artwork": "rose",
+          "description": "Practice a relaxed pattern of four steps with soft landings.",
+          "durationMs": 189000,
+          "exercises": [
+            { "id": "forward-box-step", "name": "Forward box step", "durationMs": 91000 },
+            { "id": "alternating-heel-taps", "name": "Alternating heel taps", "durationMs": 98000 }
+          ]
+        },
+        "courtyard-march": {
+          "id": "courtyard-march",
+          "name": "Courtyard march",
+          "type": "Cardio",
+          "difficulty": "Beginner",
+          "intensity": "Steady",
+          "artwork": "rose",
+          "description": "March in place with a comfortable arm swing.",
+          "durationMs": 103000,
+          "exercises": [
+            { "id": "cross-body-march", "name": "Cross-body march", "durationMs": 103000 }
+          ]
+        },
+        "lantern-balance": {
+          "id": "lantern-balance",
+          "name": "Lantern balance",
+          "type": "Mobility",
+          "difficulty": "Beginner",
+          "intensity": "Gentle",
+          "artwork": "teal",
+          "description": "Use a wall for support while shifting weight from side to side.",
+          "durationMs": 82000,
+          "exercises": [
+            { "id": "supported-weight-shifts", "name": "Supported weight shifts", "durationMs": 82000 }
+          ]
+        },
+        "lantern-intervals": {
+          "id": "lantern-intervals",
+          "name": "Lantern intervals",
+          "type": "Cardio",
+          "difficulty": "Intermediate",
+          "intensity": "Vigorous",
+          "artwork": "rose",
+          "description": "Alternate quick lateral steps with an easy forward walk.",
+          "durationMs": 183000,
+          "exercises": [
+            { "id": "fast-lateral-steps", "name": "Fast lateral steps", "durationMs": 106000 },
+            { "id": "easy-forward-walk", "name": "Easy forward walk", "durationMs": 77000 }
+          ]
+        }
+      },
+      "searchCases": {
+        "filtered": { "type": "Cardio", "difficulty": "Beginner", "query": "" },
+        "matching": { "type": "Cardio", "difficulty": "Beginner", "query": "Lantern" },
+        "no-match": { "type": "Cardio", "difficulty": "Beginner", "query": "Obsidian" },
+        "cleared": { "type": "All", "difficulty": "All", "query": "" }
+      }
+    },
+    "chosen-workout-details-and-start": {
+      "workouts": {
+        "terrace-press": {
+          "id": "terrace-press",
+          "name": "Terrace press",
+          "type": "Strength",
+          "difficulty": "Intermediate",
+          "intensity": "Steady",
+          "artwork": "violet",
+          "description": "Practice a controlled upper-body press with a resistance band.",
+          "durationMs": 164000,
+          "exercises": [
+            { "id": "seated-band-press", "name": "Seated band press", "durationMs": 164000 }
+          ]
+        },
+        "terrace-circuit": {
+          "id": "terrace-circuit",
+          "name": "Terrace circuit",
+          "type": "Strength",
+          "difficulty": "Intermediate",
+          "intensity": "Vigorous",
+          "artwork": "violet",
+          "description": "Combine a wall push, a stair step-up, and a held row.",
+          "durationMs": 420000,
+          "exercises": [
+            { "id": "offset-wall-push", "name": "Offset wall push", "durationMs": 128000 },
+            { "id": "slow-stair-step-up", "name": "Slow stair step-up", "durationMs": 143000 },
+            { "id": "towel-row-hold", "name": "Towel row hold", "durationMs": 149000 }
+          ]
+        }
+      },
+      "searchCases": {
+        "matching": { "type": "Strength", "difficulty": "Intermediate", "query": "Terrace" }
+      },
+      "selectedWorkoutId": "terrace-circuit"
+    }
+  },
+  "scenarios": {
+    "FAC-001": ["combined-filters-and-search"],
+    "FAC-002": ["chosen-workout-details-and-start"]
+  }
+}
