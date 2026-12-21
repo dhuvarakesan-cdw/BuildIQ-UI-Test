@@ -6,13 +6,34 @@ const utcTime = new Intl.DateTimeFormat('en-US', {
 });
 const minutes = new Intl.NumberFormat('en-US', { style: 'unit', unit: 'minute' });
 const seconds = new Intl.NumberFormat('en-US', { style: 'unit', unit: 'second' });
+const shortLocalDate = new Intl.DateTimeFormat('en-US', {
+  month: 'short', day: 'numeric', timeZone: 'UTC',
+});
+const localWeekday = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' });
+const activityNumber = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+
+function calendarDate(key) {
+  return new Date(`${key}T00:00:00Z`);
+}
 
 export function date(value) {
   if (typeof value === 'string') {
-    return utcDate.format(new Date(`${value}T00:00:00Z`));
+    return utcDate.format(calendarDate(value));
   }
 
   return localDate.format(value);
+}
+
+export function shortDate(key) {
+  return shortLocalDate.format(calendarDate(key));
+}
+
+export function weekday(key) {
+  return localWeekday.format(calendarDate(key));
+}
+
+export function formatActivityNumber(value) {
+  return activityNumber.format(value);
 }
 
 export function dateTime(timestamp) {

@@ -1,0 +1,120 @@
+{
+  "fixtures": {
+    "today-with-mixed-history": {
+      "clock": { "initialLocalDate": "2031-06-16" },
+      "storage": {
+        "snapshot": {
+          "version": 1,
+          "sampleAnchor": "2031-06-16",
+          "sampleRows": [
+            { "source": "sample", "date": "2031-06-11", "exerciseMs": 780000, "steps": 1907, "activeCalories": 97, "standHours": 3, "heartRateBpm": 66, "sleepHours": 6.3 },
+            { "source": "sample", "date": "2031-06-12", "exerciseMs": 0, "steps": 1259, "activeCalories": 59, "standHours": 2, "heartRateBpm": 65, "sleepHours": 6.9 },
+            { "source": "sample", "date": "2031-06-13", "exerciseMs": 840000, "steps": 2349, "activeCalories": 113, "standHours": 4, "heartRateBpm": 68, "sleepHours": 7.2 },
+            { "source": "sample", "date": "2031-06-16", "exerciseMs": 1080000, "steps": 3217, "activeCalories": 168, "standHours": 4, "heartRateBpm": 69, "sleepHours": 6.4 }
+          ],
+          "ledger": [
+            { "id": "june-guided-activity", "source": "session", "date": "2031-06-14", "durationMs": 135000, "workoutId": "desk-reset", "sessionId": "june-desk-reset-session" },
+            { "id": "june-logged-walk", "source": "manual", "date": "2031-06-15", "activityType": "walk", "durationMs": 660000, "steps": 827, "activeCalories": 47 }
+          ],
+          "targets": { "move": 336, "exercise": 36, "stand": 8 },
+          "theme": "light",
+          "earnedBadgeIds": [],
+          "checkpoint": null
+        }
+      }
+    },
+    "manual-activity-optional-metrics": {
+      "clock": { "initialLocalDate": "2031-07-22" },
+      "storage": {
+        "snapshot": {
+          "version": 1,
+          "sampleAnchor": "2031-07-22",
+          "sampleRows": [
+            { "source": "sample", "date": "2031-07-21", "exerciseMs": 720000, "steps": 2363, "activeCalories": 121, "standHours": 4, "heartRateBpm": 70, "sleepHours": 6.6 },
+            { "source": "sample", "date": "2031-07-22", "exerciseMs": 1140000, "steps": 2853, "activeCalories": 203, "standHours": 5, "heartRateBpm": 67, "sleepHours": 6.8 }
+          ],
+          "ledger": [],
+          "targets": { "move": 345, "exercise": 43, "stand": 9 },
+          "theme": "light",
+          "earnedBadgeIds": [],
+          "checkpoint": null
+        }
+      },
+      "actions": [
+        { "type": "append-manual-activity", "activity": { "activityType": "walk", "durationMinutes": 14 } },
+        { "type": "append-manual-activity", "activity": { "activityType": "run", "durationMinutes": 17, "steps": 914, "activeCalories": 76 } }
+      ]
+    },
+    "invalid-activity-and-goals": {
+      "clock": { "initialLocalDate": "2031-08-19" },
+      "storage": {
+        "snapshot": {
+          "version": 1,
+          "sampleAnchor": "2031-08-19",
+          "sampleRows": [
+            { "source": "sample", "date": "2031-08-19", "exerciseMs": 960000, "steps": 1731, "activeCalories": 147, "standHours": 3, "heartRateBpm": 64, "sleepHours": 7.1 }
+          ],
+          "ledger": [],
+          "targets": { "move": 294, "exercise": 32, "stand": 9 },
+          "theme": "light",
+          "earnedBadgeIds": [],
+          "checkpoint": null
+        }
+      },
+      "actions": [
+        { "type": "append-manual-activity", "activity": { "activityType": "", "durationMinutes": "", "steps": -8, "activeCalories": -6 } },
+        { "type": "set-targets", "targets": { "move": "", "exercise": 0, "stand": -2 } }
+      ]
+    },
+    "persisted-goal-edits": {
+      "clock": { "initialLocalDate": "2031-09-08", "reopenLocalDate": "2031-09-08" },
+      "storage": {
+        "snapshot": {
+          "version": 1,
+          "sampleAnchor": "2031-09-08",
+          "sampleRows": [
+            { "source": "sample", "date": "2031-09-08", "exerciseMs": 1620000, "steps": 3827, "activeCalories": 216, "standHours": 6, "heartRateBpm": 71, "sleepHours": 7.4 }
+          ],
+          "ledger": [],
+          "targets": { "move": 432, "exercise": 54, "stand": 12 },
+          "theme": "light",
+          "earnedBadgeIds": [],
+          "checkpoint": null
+        }
+      },
+      "actions": [
+        { "type": "set-targets", "targets": { "move": 216, "exercise": 24, "stand": 9 } }
+      ]
+    },
+    "local-month-rollover": {
+      "clock": { "initialLocalDate": "2031-09-30", "reopenLocalDate": "2031-10-01" },
+      "storage": {
+        "snapshot": {
+          "version": 1,
+          "sampleAnchor": "2031-09-30",
+          "sampleRows": [
+            { "source": "sample", "date": "2031-09-29", "exerciseMs": 540000, "steps": 1381, "activeCalories": 89, "standHours": 2, "heartRateBpm": 63, "sleepHours": 6.2 },
+            { "source": "sample", "date": "2031-09-30", "exerciseMs": 900000, "steps": 2974, "activeCalories": 136, "standHours": 5, "heartRateBpm": 68, "sleepHours": 7.3 }
+          ],
+          "ledger": [
+            { "id": "september-logged-ride", "source": "manual", "date": "2031-09-30", "activityType": "cycle", "durationMs": 720000, "activeCalories": 55 }
+          ],
+          "targets": { "move": 318, "exercise": 41, "stand": 7 },
+          "theme": "light",
+          "earnedBadgeIds": [],
+          "checkpoint": null
+        }
+      },
+      "actions": [
+        { "type": "append-manual-activity", "activity": { "activityType": "walk", "durationMinutes": 23, "steps": 1117, "activeCalories": 63 } }
+      ]
+    }
+  },
+  "scenarios": {
+    "FAC-001": ["today-with-mixed-history"],
+    "FAC-002": ["manual-activity-optional-metrics"],
+    "FAC-003": ["invalid-activity-and-goals"],
+    "FAC-004": ["persisted-goal-edits"],
+    "FAC-005": ["local-month-rollover"]
+  }
+}
