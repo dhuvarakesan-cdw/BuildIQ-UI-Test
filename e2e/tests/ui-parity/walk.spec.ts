@@ -1,9 +1,23 @@
 import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 type Target = { kind: string; key: string; name: string; route: string; open?: string };
+
+async function openTarget(page: Page, target: Target) {
+  if (!target.open) return;
+
+  const descriptor = /^(button|tab|link) (['"])(.+)\2$/.exec(target.open);
+  const name = descriptor?.[3] ?? target.open;
+  const options = { name, exact: true };
+  const role = descriptor?.[1] as 'button' | 'tab' | 'link' | undefined;
+  const control = role
+    ? page.getByRole(role, options)
+    : page.getByRole('tab', options).or(page.getByRole('button', options)).or(page.getByRole('link', options));
+
+  await (target.key === 'workout-details' && name === 'View details' ? control.first() : control).click();
+}
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -18,10 +32,7 @@ if (targetsPath) {
       if (!parityDir) throw new Error('BUILDIQ_PARITY_DIR is required for UI parity captures');
 
       await page.goto(target.route.startsWith('#') ? `/${target.route}` : target.route);
-      if (target.open) {
-        const control = { name: target.open, exact: true };
-        await page.getByRole('tab', control).or(page.getByRole('button', control)).or(page.getByRole('link', control)).click();
-      }
+      await openTarget(page, target);
 
       const isDialog = target.kind === 'dialog' || target.kind === 'dialogs';
       const visibleTarget = isDialog
