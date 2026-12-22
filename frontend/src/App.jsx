@@ -38,6 +38,8 @@ export default function App({ views, store = appStore }) {
   const mainRef = useRef(null);
   const previousRoute = useRef(current);
 
+  useEffect(() => store.connectSessionBrowser(window, document), [store]);
+
   useLayoutEffect(() => {
     const { style } = document.documentElement;
     const previous = style.colorScheme;

@@ -1,35 +1,55 @@
+import { useState } from 'react';
 import { durationMinutes, durationMinutesSeconds } from '../../formats.js';
-import { Dialog, Icon, Tag } from '../ui/index.jsx';
+import { Button, Dialog, Error as ErrorMessage, Icon, Tag } from '../ui/index.jsx';
 
 export const WORKOUT_START_EVENT = 'pulse:workout-start';
 
 function requestWorkoutStart(workoutId) {
   let accepted = false;
+  let rejection;
   window.dispatchEvent(new CustomEvent(WORKOUT_START_EVENT, {
-    detail: { workoutId, accept: () => { accepted = true; } },
+    detail: {
+      workoutId,
+      accept: () => { accepted = true; },
+      reject: (error, discard) => { rejection = { error, discard }; },
+    },
   }));
-  return accepted;
+  return rejection ?? accepted;
 }
 
 export default function WorkoutDetails({
   open, workout, onClose, returnFocusRef, onStart = requestWorkoutStart,
 }) {
+  const [failure, setFailure] = useState(null);
   if (!workout) return null;
 
   const { id, type, name, description, durationMs, intensity, difficulty, exercises } = workout;
 
+  function handleClose() {
+    setFailure(null);
+    onClose();
+  }
+
   function handleStart() {
-    if (onStart(id) === true) {
-      onClose();
+    const result = onStart(id);
+    if (result === true) {
+      handleClose();
       window.location.hash = '#/live-session';
+    } else {
+      setFailure(result || { error: 'not-accepted' });
     }
+  }
+
+  function discardCheckpoint() {
+    const { ok } = failure.discard();
+    setFailure(ok ? null : { error: 'retry-start' });
   }
 
   return (
     <Dialog
       open={open}
       title="Workout Details"
-      onClose={onClose}
+      onClose={handleClose}
       returnFocusRef={returnFocusRef}
       dismissLabel="Close"
       primaryAction={{
@@ -66,6 +86,14 @@ export default function WorkoutDetails({
           </li>
         ))}
       </ol>
+      {failure && (
+        <ErrorMessage>
+          {failure.error === 'invalid-checkpoint'
+            ? 'The saved session no longer matches the workout catalog. Discard it to start a workout.'
+            : 'The workout could not start. Please try again.'}
+        </ErrorMessage>
+      )}
+      {failure?.discard && <Button onClick={discardCheckpoint}>Discard unusable session</Button>}
     </Dialog>
   );
 }

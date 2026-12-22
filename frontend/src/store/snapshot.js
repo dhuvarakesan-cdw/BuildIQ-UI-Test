@@ -56,7 +56,8 @@ function isCheckpoint(checkpoint) {
   return hasFields(checkpoint, [
     'sessionId', 'workoutId', 'exerciseIndex', 'remainingMs', 'activeMs',
   ]) && isId(checkpoint.sessionId) && isId(checkpoint.workoutId)
-    && count(checkpoint.exerciseIndex) && count(checkpoint.remainingMs) && count(checkpoint.activeMs);
+    && count(checkpoint.exerciseIndex) && nonNegative(checkpoint.remainingMs)
+    && nonNegative(checkpoint.activeMs);
 }
 
 export function isSnapshot(snapshot) {
