@@ -52,3 +52,16 @@ export function durationMinutesSeconds(durationMs) {
   const totalSeconds = Math.round(durationMs / 1_000);
   return `${minutes.format(Math.floor(totalSeconds / 60))} ${seconds.format(totalSeconds % 60)}`;
 }
+
+export function countdown(durationMs) {
+  const totalSeconds = Math.ceil(durationMs / 1_000);
+  return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, '0')}`;
+}
+
+export function activeDuration(durationMs) {
+  const wholeMinutes = Math.floor(durationMs / 60_000);
+  const remainingSeconds = (durationMs % 60_000) / 1_000;
+  return wholeMinutes > 0
+    ? `${minutes.format(wholeMinutes)} ${seconds.format(remainingSeconds)}`
+    : seconds.format(remainingSeconds);
+}

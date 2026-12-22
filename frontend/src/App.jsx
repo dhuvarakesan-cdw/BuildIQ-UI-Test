@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button, Icon, Notice } from './components/ui/index.jsx';
 import { date } from './formats.js';
+import LiveSession from './pages/LiveSession.jsx';
 import Today from './pages/Today.jsx';
 import Workouts from './pages/Workouts.jsx';
 import { RouteView, routes, useHashRoute } from './routing.jsx';
@@ -38,6 +39,8 @@ export default function App({ views, store = appStore }) {
   const mainRef = useRef(null);
   const previousRoute = useRef(current);
 
+  useEffect(() => store.connectSessionBrowser(window, document), [store]);
+
   useLayoutEffect(() => {
     const { style } = document.documentElement;
     const previous = style.colorScheme;
@@ -48,10 +51,14 @@ export default function App({ views, store = appStore }) {
   useEffect(() => {
     if (previousRoute.current !== current) {
       previousRoute.current = current;
+      const { endConfirmation, snapshot: { checkpoint } } = store.getState();
+      if (current.id !== 'live-session' && endConfirmation && checkpoint) {
+        store.dispatch({ type: 'cancel-end-confirmation', sessionId: checkpoint.sessionId });
+      }
       const main = mainRef.current;
       (main.querySelector('#page-title') ?? main).focus();
     }
-  }, [current]);
+  }, [current, store]);
 
   function skipToContent(event) {
     event.preventDefault();
@@ -90,7 +97,9 @@ export default function App({ views, store = appStore }) {
         </aside>
         <main id="main" ref={mainRef} tabIndex={-1}>
           <PersistenceWarning persistence={persistence} />
-          {current.id === 'today' && !views?.today ? <Today store={store} /> : (
+          {current.id === 'today' && !views?.today && <Today store={store} />}
+          {current.id === 'live-session' && !views?.['live-session'] && <LiveSession store={store} />}
+          {((current.id !== 'today' && current.id !== 'live-session') || views?.[current.id]) && (
             <RouteView key={current.id} route={current} views={{ workouts: Workouts, ...views }} />
           )}
         </main>

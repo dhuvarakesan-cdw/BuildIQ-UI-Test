@@ -8,6 +8,7 @@ import { workoutCatalog } from './content/workouts.js';
 import { durationMinutes, durationMinutesSeconds } from './formats.js';
 import Workouts from './pages/Workouts.jsx';
 import { createAppStore } from './store/appStore.js';
+import { seedSnapshot } from './store/snapshot.js';
 
 let container;
 let root;
@@ -163,12 +164,14 @@ test('keeps the gallery result set while details opens and the theme changes', a
 /** 624e20a027d24754acc23486cb01f604 / TASK-003 / AC-003: Dismissal restores focus and Start sends only the selected ID. */
 test('shows the selected workout and starts only on explicit acceptance', async () => {
   const [, workout] = workoutCatalog;
-  const onStart = jest.fn(({ detail }) => detail.accept());
+  const storage = { getItem: () => null, setItem: jest.fn() };
+  const store = createAppStore({ getStorage: () => storage, createSessionId: () => 'selected-workout' });
+  const onStart = jest.fn();
   window.addEventListener(WORKOUT_START_EVENT, onStart);
 
   try {
     window.history.replaceState(null, '', '#/workouts');
-    await render(<App />);
+    await render(<App store={store} />);
     const trigger = container.querySelector(`button[aria-describedby="workout-title-${workout.id}"]`);
     await click(trigger);
 
@@ -211,6 +214,7 @@ test('shows the selected workout and starts only on explicit acceptance', async 
     await click(container.querySelector('dialog footer .btn-primary'));
     expect(onStart).toHaveBeenCalledTimes(1);
     expect(onStart.mock.calls[0][0].detail.workoutId).toBe(workout.id);
+    expect(store.getState().snapshot.checkpoint).toMatchObject({ workoutId: workout.id });
     expect(window.location.hash).toBe('#/live-session');
     await act(() => navigated);
     expect(container.querySelector('dialog')).toBeNull();
@@ -220,6 +224,44 @@ test('shows the selected workout and starts only on explicit acceptance', async 
   } finally {
     window.removeEventListener(WORKOUT_START_EVENT, onStart);
   }
+});
+
+/** FEAT-003 / TASK-001 / AC-001: Requires explicit discard before replacing an unusable checkpoint. */
+test('explains why Start is blocked and lets the user discard only the unusable session', async () => {
+  const checkpoint = {
+    sessionId: 'obsolete-session', workoutId: 'obsolete-workout', exerciseIndex: 0,
+    activeMs: 0, remainingMs: 40_000,
+  };
+  const storage = {
+    getItem: () => JSON.stringify({ ...seedSnapshot(new Date()), checkpoint }),
+    setItem: jest.fn(),
+  };
+  const store = createAppStore({ getStorage: () => storage, createSessionId: () => 'replacement' });
+  window.history.replaceState(null, '', '#/workouts');
+  await render(<App store={store} />);
+  await click(container.querySelector('.workout button'));
+
+  const start = container.querySelector('dialog footer .btn-primary');
+  await click(start);
+  expect(window.location.hash).toBe('#/workouts');
+  expect(container.querySelector('dialog [role="alert"]').textContent).toMatch(/saved session/i);
+  expect(store.getState().snapshot.checkpoint).toEqual(checkpoint);
+  expect(storage.setItem).not.toHaveBeenCalled();
+
+  const discard = Array.from(container.querySelectorAll('dialog button')).find((button) => (
+    button.textContent === 'Discard unusable session'
+  ));
+  await click(discard);
+  expect(store.getState().snapshot).toMatchObject({ checkpoint: null, ledger: [] });
+  expect(window.location.hash).toBe('#/workouts');
+
+  const navigated = new Promise((resolve) => {
+    window.addEventListener('hashchange', resolve, { once: true });
+  });
+  await click(start);
+  expect(store.getState().snapshot.checkpoint.sessionId).toBe('replacement');
+  expect(window.location.hash).toBe('#/live-session');
+  await act(() => navigated);
 });
 
 /** FEAT-000 / TASK-003 / AC-004: Selects hash routes without running a pending action. */

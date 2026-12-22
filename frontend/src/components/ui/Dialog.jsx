@@ -34,8 +34,12 @@ function tryFocus(element) {
   return document.activeElement === element;
 }
 
-function restoreFocus(dialogRef, returnFocusRef, trigger) {
-  if (dialogRef.current?.open) return;
+function restoreFocus(dialogRef, dialog, returnFocusRef, trigger) {
+  const active = document.activeElement;
+  if (dialogRef.current?.open
+    || (active && active !== document.body && active !== trigger && !dialog.contains(active))) {
+    return;
+  }
 
   if (!tryFocus(returnFocusRef?.current) && !tryFocus(trigger)) {
     document.querySelector('main')?.focus();
@@ -68,7 +72,7 @@ export default function Dialog({
 
     return () => {
       if (dialog.open) dialog.close();
-      queueMicrotask(() => restoreFocus(dialogRef, returnFocusRef, trigger));
+      queueMicrotask(() => restoreFocus(dialogRef, dialog, returnFocusRef, trigger));
     };
   }, [open, returnFocusRef]);
 
