@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { timezoneId } from '../../support/browser-local';
 import { dailyFixture, seedToday } from '../../support/daily-activity';
+import { chart, periodTab, progressMetrics } from '../../support/progress';
 
 type Target = { kind: string; key: string; name: string; route: string; open?: string };
 
@@ -62,6 +63,13 @@ if (targetsPath) {
         ? page.getByRole('dialog', { name: target.name, exact: true })
         : page.getByRole('main').getByRole('heading', { name: target.name, exact: true, level: 1 });
       await expect(visibleTarget).toBeVisible();
+      if (!isDialog && route === '/#/progress') {
+        const selectedPeriod = target.open ? 'Month' : 'Week';
+        await expect(periodTab(page, selectedPeriod)).toHaveAttribute('aria-selected', 'true');
+        for (const { title } of progressMetrics) {
+          await expect(chart(page, title)).toBeVisible();
+        }
+      }
       if (!isDialog && ['live-session', 'achievements'].includes(target.key)) {
         await expect(page.getByRole('main'), `${target.name} still shows only its route placeholder`)
           .not.toHaveText(target.name);
