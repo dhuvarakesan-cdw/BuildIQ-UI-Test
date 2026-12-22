@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button, Icon, Notice } from './components/ui/index.jsx';
 import { date } from './formats.js';
 import LiveSession from './pages/LiveSession.jsx';
+import Progress from './pages/Progress.jsx';
 import Today from './pages/Today.jsx';
 import Workouts from './pages/Workouts.jsx';
 import { RouteView, routes, useHashRoute } from './routing.jsx';
@@ -99,9 +100,9 @@ export default function App({ views, store = appStore }) {
           <PersistenceWarning persistence={persistence} />
           {current.id === 'today' && !views?.today && <Today store={store} />}
           {current.id === 'live-session' && !views?.['live-session'] && <LiveSession store={store} />}
-          {((current.id !== 'today' && current.id !== 'live-session') || views?.[current.id]) && (
-            <RouteView key={current.id} route={current} views={{ workouts: Workouts, ...views }} />
-          )}
+          {current.id === 'progress' && !views?.progress && <Progress store={store} />}
+          {(!['today', 'live-session', 'progress'].includes(current.id) || views?.[current.id])
+            && <RouteView key={current.id} route={current} views={{ workouts: Workouts, ...views }} />}
         </main>
       </div>
     </>
