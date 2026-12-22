@@ -1,0 +1,290 @@
+{
+  "fixtures": {
+    "skip-and-reopen-paused": {
+      "clock": {
+        "initialLocalDate": "2034-03-16",
+        "reopenLocalDate": "2034-03-16",
+        "monotonicMs": { "start": 0, "pause": 8000, "resume": 20000, "skip": 24000, "saveBeforeReopen": 30000, "resumeAfterReopen": 0, "openEnd": 0, "confirmEnd": 0 }
+      },
+      "workouts": {
+        "porch-warmup": {
+          "id": "porch-warmup",
+          "name": "Porch warmup",
+          "type": "Mobility",
+          "difficulty": "Beginner",
+          "intensity": "Gentle",
+          "artwork": "teal",
+          "description": "Warm up with side bends and standing reaches.",
+          "durationMs": 58000,
+          "exercises": [
+            { "id": "porch-side-bends", "name": "Side bends", "durationMs": 27000 },
+            { "id": "porch-standing-reaches", "name": "Standing reaches", "durationMs": 31000 }
+          ]
+        }
+      },
+      "selectedWorkoutId": "porch-warmup",
+      "sessionId": "porch-skip-session",
+      "storage": {
+        "snapshot": {
+          "version": 1, "sampleAnchor": "2034-03-16", "sampleRows": [], "ledger": [],
+          "targets": { "move": 510, "exercise": 34, "stand": 9 },
+          "theme": "light", "earnedBadgeIds": [], "checkpoint": null
+        }
+      },
+      "startingTotals": { "exerciseMs": 0 },
+      "expected": {
+        "savedCheckpoint": {
+          "sessionId": "porch-skip-session", "workoutId": "porch-warmup",
+          "exerciseIndex": 1, "remainingMs": 25000, "activeMs": 18000
+        },
+        "summary": { "outcome": "ended", "activeMs": 18000 },
+        "exerciseMsAfterReopenAndEnd": 18000
+      }
+    },
+    "cancel-running": {
+      "clock": {
+        "initialLocalDate": "2034-03-16",
+        "monotonicMs": { "start": 0, "openEnd": 7000, "cancel": 20000 }
+      },
+      "workouts": {
+        "window-reset": {
+          "id": "window-reset",
+          "name": "Window reset",
+          "type": "Mobility",
+          "difficulty": "Beginner",
+          "intensity": "Gentle",
+          "artwork": "teal",
+          "description": "Loosen up with side steps and shoulder rolls.",
+          "durationMs": 67000,
+          "exercises": [
+            { "id": "window-side-steps", "name": "Side steps", "durationMs": 23000 },
+            { "id": "window-shoulder-rolls", "name": "Shoulder rolls", "durationMs": 44000 }
+          ]
+        }
+      },
+      "selectedWorkoutId": "window-reset",
+      "sessionId": "window-running-session",
+      "storage": {
+        "snapshot": {
+          "version": 1, "sampleAnchor": "2034-03-16", "sampleRows": [], "ledger": [],
+          "targets": { "move": 510, "exercise": 34, "stand": 9 },
+          "theme": "light", "earnedBadgeIds": [], "checkpoint": null
+        }
+      },
+      "expected": { "sessionStatusAfterCancel": "running", "newLedgerEntries": 0 }
+    },
+    "cancel-paused": {
+      "clock": {
+        "initialLocalDate": "2034-03-16",
+        "monotonicMs": { "openEnd": 0, "cancel": 6000 }
+      },
+      "workouts": {
+        "window-reset": {
+          "id": "window-reset",
+          "name": "Window reset",
+          "type": "Mobility",
+          "difficulty": "Beginner",
+          "intensity": "Gentle",
+          "artwork": "teal",
+          "description": "Loosen up with side steps and shoulder rolls.",
+          "durationMs": 67000,
+          "exercises": [
+            { "id": "window-side-steps", "name": "Side steps", "durationMs": 23000 },
+            { "id": "window-shoulder-rolls", "name": "Shoulder rolls", "durationMs": 44000 }
+          ]
+        }
+      },
+      "storage": {
+        "snapshot": {
+          "version": 1, "sampleAnchor": "2034-03-16", "sampleRows": [], "ledger": [],
+          "targets": { "move": 510, "exercise": 34, "stand": 9 },
+          "theme": "light", "earnedBadgeIds": [],
+          "checkpoint": {
+            "sessionId": "window-paused-session", "workoutId": "window-reset",
+            "exerciseIndex": 1, "remainingMs": 32000, "activeMs": 29000
+          }
+        }
+      },
+      "expected": { "sessionStatusAfterCancel": "paused", "newLedgerEntries": 0 }
+    },
+    "cancel-after-page-hidden": {
+      "clock": {
+        "initialLocalDate": "2034-03-16",
+        "monotonicMs": { "start": 0, "openEnd": 7000, "hidePage": 10000, "showPage": 41000, "cancel": 42000, "resume": 44000 }
+      },
+      "workouts": {
+        "window-reset": {
+          "id": "window-reset",
+          "name": "Window reset",
+          "type": "Mobility",
+          "difficulty": "Beginner",
+          "intensity": "Gentle",
+          "artwork": "teal",
+          "description": "Loosen up with side steps and shoulder rolls.",
+          "durationMs": 67000,
+          "exercises": [
+            { "id": "window-side-steps", "name": "Side steps", "durationMs": 23000 },
+            { "id": "window-shoulder-rolls", "name": "Shoulder rolls", "durationMs": 44000 }
+          ]
+        }
+      },
+      "selectedWorkoutId": "window-reset",
+      "sessionId": "window-hidden-session",
+      "storage": {
+        "snapshot": {
+          "version": 1, "sampleAnchor": "2034-03-16", "sampleRows": [], "ledger": [],
+          "targets": { "move": 510, "exercise": 34, "stand": 9 },
+          "theme": "light", "earnedBadgeIds": [], "checkpoint": null
+        }
+      },
+      "expected": { "sessionStatusAfterCancel": "paused", "sessionStatusAfterResume": "running", "newLedgerEntries": 0 }
+    },
+    "finish-and-reopen": {
+      "clock": {
+        "initialLocalDate": "2034-03-16",
+        "reopenLocalDate": "2034-03-16",
+        "monotonicMs": { "start": 0, "secondExercise": 24000, "finish": 60000 }
+      },
+      "workouts": {
+        "garden-mobility": {
+          "id": "garden-mobility",
+          "name": "Garden mobility",
+          "type": "Mobility",
+          "difficulty": "Beginner",
+          "intensity": "Gentle",
+          "artwork": "teal",
+          "description": "Work through ankle turns and arm sweeps.",
+          "durationMs": 60000,
+          "exercises": [
+            { "id": "garden-ankle-turns", "name": "Ankle turns", "durationMs": 24000 },
+            { "id": "garden-arm-sweeps", "name": "Arm sweeps", "durationMs": 36000 }
+          ]
+        }
+      },
+      "selectedWorkoutId": "garden-mobility",
+      "sessionId": "garden-finished-session",
+      "storage": {
+        "snapshot": {
+          "version": 1,
+          "sampleAnchor": "2034-03-16",
+          "sampleRows": [
+            { "source": "sample", "date": "2034-03-16", "exerciseMs": 120000, "steps": 1737, "activeCalories": 83, "standHours": 5, "heartRateBpm": 67, "sleepHours": 6.3 }
+          ],
+          "ledger": [], "targets": { "move": 510, "exercise": 34, "stand": 9 },
+          "theme": "light", "earnedBadgeIds": [], "checkpoint": null
+        }
+      },
+      "startingTotals": { "exerciseMs": 120000, "steps": 1737, "activeCalories": 83, "standHours": 5, "heartRateBpm": 67, "sleepHours": 6.3 },
+      "expected": {
+        "summary": { "outcome": "completed", "activeMs": 60000 },
+        "exerciseMsAfterFinalizationAndReopen": 180000,
+        "newLedgerEntriesAfterFinalizationAndReopen": 1
+      }
+    },
+    "end-early-and-reopen": {
+      "clock": {
+        "initialLocalDate": "2034-03-16",
+        "reopenLocalDate": "2034-03-16",
+        "monotonicMs": { "resume": 0, "openEnd": 6000, "confirmEnd": 17000 }
+      },
+      "workouts": {
+        "evening-balance": {
+          "id": "evening-balance",
+          "name": "Evening balance",
+          "type": "Strength",
+          "difficulty": "Beginner",
+          "intensity": "Steady",
+          "artwork": "violet",
+          "description": "Practice balanced footwork with heel lifts and a split stance.",
+          "durationMs": 114000,
+          "exercises": [
+            { "id": "evening-heel-lifts", "name": "Alternating heel lifts", "durationMs": 38000 },
+            { "id": "evening-split-stance", "name": "Split stance hold", "durationMs": 76000 }
+          ]
+        }
+      },
+      "storage": {
+        "snapshot": {
+          "version": 1,
+          "sampleAnchor": "2034-03-16",
+          "sampleRows": [
+            { "source": "sample", "date": "2034-03-16", "exerciseMs": 120000, "steps": 2863, "activeCalories": 147, "standHours": 7, "heartRateBpm": 71, "sleepHours": 7.2 }
+          ],
+          "ledger": [], "targets": { "move": 510, "exercise": 34, "stand": 9 },
+          "theme": "light", "earnedBadgeIds": [],
+          "checkpoint": {
+            "sessionId": "evening-early-end-session", "workoutId": "evening-balance",
+            "exerciseIndex": 1, "remainingMs": 60000, "activeMs": 54000
+          }
+        }
+      },
+      "startingTotals": { "exerciseMs": 120000, "steps": 2863, "activeCalories": 147, "standHours": 7, "heartRateBpm": 71, "sleepHours": 7.2 },
+      "expected": {
+        "summary": { "outcome": "ended", "activeMs": 60000 },
+        "exerciseMsAfterFinalizationAndReopen": 180000,
+        "newLedgerEntriesAfterFinalizationAndReopen": 1
+      }
+    },
+    "end-without-active-exercise": {
+      "clock": {
+        "initialLocalDate": "2034-03-16",
+        "reopenLocalDate": "2034-03-16",
+        "monotonicMs": { "start": 0, "openEnd": 0, "confirmEnd": 9000 }
+      },
+      "workouts": {
+        "hallway-warmup": {
+          "id": "hallway-warmup",
+          "name": "Hallway warmup",
+          "type": "Cardio",
+          "difficulty": "Beginner",
+          "intensity": "Steady",
+          "artwork": "rose",
+          "description": "Warm up with a short hallway march.",
+          "durationMs": 43000,
+          "exercises": [
+            { "id": "hallway-march", "name": "Easy marching", "durationMs": 43000 }
+          ]
+        }
+      },
+      "selectedWorkoutId": "hallway-warmup",
+      "sessionId": "hallway-zero-time-session",
+      "storage": {
+        "snapshot": {
+          "version": 1,
+          "sampleAnchor": "2034-03-16",
+          "sampleRows": [
+            { "source": "sample", "date": "2034-03-16", "exerciseMs": 0, "steps": 937, "activeCalories": 51, "standHours": 4, "heartRateBpm": 69, "sleepHours": 6.7 }
+          ],
+          "ledger": [
+            { "id": "recorded-lunchtime-walk", "source": "manual", "date": "2034-03-16", "durationMs": 300000, "activityType": "Walk", "steps": 374, "activeCalories": 28 }
+          ],
+          "targets": { "move": 510, "exercise": 34, "stand": 9 },
+          "theme": "light", "earnedBadgeIds": [], "checkpoint": null
+        }
+      },
+      "startingTotals": { "exerciseMs": 300000, "steps": 1311, "activeCalories": 79, "standHours": 4, "heartRateBpm": 69, "sleepHours": 6.7 },
+      "expected": {
+        "summary": { "outcome": "ended", "activeMs": 0 },
+        "exerciseMsAfterFinalizationAndReopen": 300000,
+        "newLedgerEntriesAfterFinalizationAndReopen": 0
+      }
+    },
+    "no-recoverable-session": {
+      "clock": { "initialLocalDate": "2034-03-16" },
+      "storage": {
+        "snapshot": {
+          "version": 1, "sampleAnchor": "2034-03-16", "sampleRows": [], "ledger": [],
+          "targets": { "move": 510, "exercise": 34, "stand": 9 },
+          "theme": "light", "earnedBadgeIds": [], "checkpoint": null
+        }
+      }
+    }
+  },
+  "scenarios": {
+    "FAC-001": ["skip-and-reopen-paused"],
+    "FAC-002": ["cancel-running", "cancel-paused", "cancel-after-page-hidden"],
+    "FAC-003": ["finish-and-reopen", "end-early-and-reopen"],
+    "FAC-004": ["end-without-active-exercise"],
+    "FAC-005": ["no-recoverable-session"]
+  }
+}
