@@ -57,12 +57,22 @@ function cardFor(badge) {
   return container.querySelector(`button[data-badge="${badge.id}"]`);
 }
 
-/** FEAT-005 / TASK-002 / AC-002: Details reveal immediately with stable focus in both motion modes. */
-test.each([false, true])('reveals badge details with reduced motion set to %s', async (reduced) => {
+function setReducedMotion(reduced) {
+  const preference = reduced ? 'reduce' : 'no-preference';
   Object.defineProperty(window, 'matchMedia', {
     configurable: true,
-    value: (query) => ({ matches: query === '(prefers-reduced-motion: no-preference)' && !reduced }),
+    value: (query) => ({ matches: query === `(prefers-reduced-motion: ${preference})` }),
   });
+}
+
+/** JSDOM lacks native Enter/Space activation; deliver its resulting click (detail 0). */
+function activateFocusedButton() {
+  document.activeElement.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+}
+
+/** FEAT-005 / TASK-003 / AC-003: Focused buttons reveal details without waiting for motion. */
+test.each([false, true])('reveals badge details with reduced motion set to %s', async (reduced) => {
+  setReducedMotion(reduced);
   const reopen = storeFactory();
   await render(<App store={reopen()} />);
 
@@ -72,31 +82,39 @@ test.each([false, true])('reveals badge details with reduced motion set to %s', 
   card.animate = animate;
   expect(card.querySelector('.tag').textContent).toBe('Locked');
   expect(cardFor(sampleBadge).querySelector('.tag').textContent).toBe('Sample unlocked');
+  expect(card.disabled).toBe(false);
+  expect(card.tabIndex).toBe(0);
+  expect(card.getAttribute('aria-expanded')).toBe('false');
   expect(details.hidden).toBe(true);
 
   card.focus();
-  await act(() => card.click());
+  expect(document.activeElement).toBe(card);
+  await act(activateFocusedButton);
   expect(card.getAttribute('aria-expanded')).toBe('true');
   expect(details.hidden).toBe(false);
   expect(details.textContent).toBe(exerciseBadge.details);
   expect(document.activeElement).toBe(card);
   expect(animate).toHaveBeenCalledTimes(reduced ? 0 : 1);
 
-  await act(() => card.click());
+  await act(activateFocusedButton);
   expect(card.getAttribute('aria-expanded')).toBe('false');
   expect(details.hidden).toBe(true);
   expect(document.activeElement).toBe(card);
 });
 
-/** FEAT-005 / TASK-002 / AC-002: Earned status and fresh feedback render without waiting on motion. */
-test('announces an unlock from Today without replay on navigation, rerender, or reload', async () => {
+/** FEAT-005 / TASK-003 / AC-003: Only a new threshold crossing announces, even without motion. */
+test.each([false, true])('announces once with reduced motion set to %s', async (reduced) => {
+  setReducedMotion(reduced);
   window.history.replaceState(null, '', '#/today');
   const reopen = storeFactory();
   const store = reopen();
   await render(<App store={store} />);
-  const status = container.querySelector('[aria-label="Badge unlocks"]');
+  const status = container.querySelector('[role="status"][aria-label="Badge unlocks"]');
+  const goalMinutes = exerciseBadge.rule.threshold / MINUTE_MS;
   expect(status.textContent).toBe('');
-  await logWalk(store, exerciseBadge.rule.threshold / MINUTE_MS);
+  await logWalk(store, goalMinutes - 1);
+  expect(status.textContent).toBe('');
+  await logWalk(store, 1);
 
   const notice = status.querySelector('.notice');
   expect(notice.textContent).toBe(`Badge unlocked: ${exerciseBadge.title}`);
@@ -105,15 +123,27 @@ test('announces an unlock from Today without replay on navigation, rerender, or 
     window.dispatchEvent(new Event('hashchange'));
   });
   expect(cardFor(exerciseBadge).querySelector('.tag').textContent).toBe('Earned');
-  await act(() => { store.dispatch({ type: 'set-theme', theme: 'dark' }); });
+  const alternateTheme = store.getState().snapshot.theme === 'dark' ? 'light' : 'dark';
+  await act(() => { store.dispatch({ type: 'set-theme', theme: alternateTheme }); });
   expect(status.querySelector('.notice')).toBe(notice);
 
-  await render(<App key="reload" store={reopen()} />);
+  const restored = reopen();
+  expect(restored.getState()).toMatchObject({
+    snapshot: { earnedBadgeIds: [exerciseBadge.id] }, freshUnlockIds: [],
+  });
+  await render(<App key="reload" store={restored} />);
   expect(cardFor(exerciseBadge).querySelector('.tag').textContent).toBe('Earned');
-  expect(container.querySelector('[aria-label="Badge unlocks"]').textContent).toBe('');
+  const restoredStatus = container.querySelector('[role="status"][aria-label="Badge unlocks"]');
+  expect(restoredStatus.textContent).toBe('');
+
+  await logWalk(restored, 1);
+  expect(restoredStatus.textContent).toBe('');
+  expect(restored.getState()).toMatchObject({
+    snapshot: { earnedBadgeIds: [exerciseBadge.id] }, freshUnlockIds: [],
+  });
 });
 
-/** FEAT-005 / TASK-002 / AC-002: Shows user-only progress and a completed wall with no target. */
+/** FEAT-005 / TASK-003 / AC-003: User and sample status stay separate on the completed wall. */
 test('uses the configured progress target and replaces it after all badges are earned', async () => {
   const reopen = storeFactory();
   const store = reopen();
@@ -128,8 +158,13 @@ test('uses the configured progress target and replaces it after all badges are e
   expect(meter.getAttribute('aria-valuetext')).toMatch(/^1 \/ .*min of your own exercise$/);
 
   const { snapshot } = store.getState();
-  const earnedBadgeIds = badgeCatalog.filter(({ rule }) => rule).map(({ id }) => id);
+  const earnableBadges = badgeCatalog.filter(({ rule, sample }) => rule && !sample);
+  const earnedBadgeIds = earnableBadges.map(({ id }) => id);
   await render(<Achievements snapshot={{ ...snapshot, earnedBadgeIds }} />);
   expect(container.querySelector('.badge-progress')).toBeNull();
   expect(container.querySelector('.badge-progress-card h2').textContent).toBe('All badges earned');
+  earnableBadges.forEach((badge) => {
+    expect(cardFor(badge).querySelector('.tag').textContent).toBe('Earned');
+  });
+  expect(cardFor(sampleBadge).querySelector('.tag').textContent).toBe('Sample unlocked');
 });
