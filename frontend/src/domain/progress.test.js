@@ -78,3 +78,28 @@ test('preserves recorded zero without promoting omitted metrics or empty dates t
   expect(series[today]).toEqual({ steps: 0, exerciseMinutes: 1, activeCalories: null });
   expect(bests).toEqual(series[today]);
 });
+
+/** FEAT-004 / TASK-003 / AC-003: Empty week and month series cross New Year without moving the calendar. */
+test('keeps empty local dates and missing values across the year boundary', () => {
+  const today = '2025-01-02';
+  const snapshot = { sampleRows: [], ledger: [] };
+  const week = selectProgress(snapshot, today, 'week');
+  const month = selectProgress(snapshot, today, 'month');
+  const noRecord = { steps: null, exerciseMinutes: null, activeCalories: null };
+  const weekDates = [
+    '2024-12-27', '2024-12-28', '2024-12-29', '2024-12-30', '2024-12-31', '2025-01-01', today,
+  ];
+
+  expect(Object.keys(week.series)).toEqual(weekDates);
+  const monthDates = Object.keys(month.series);
+  expect(monthDates).toHaveLength(30);
+  expect(monthDates[0]).toBe('2024-12-04');
+  expect(monthDates.slice(-7)).toEqual(weekDates);
+  expect(Object.values(week.series)).toEqual(Array(7).fill(noRecord));
+  expect(Object.values(month.series)).toEqual(Array(30).fill(noRecord));
+  expect(Object.keys(week.calendar)).toEqual(monthDates.slice(2));
+  expect(Object.values(week.calendar)).toEqual(Array(28).fill(null));
+  expect(month.calendar).toEqual(week.calendar);
+  expect(week.bests).toEqual(noRecord);
+  expect(month.bests).toEqual(noRecord);
+});
