@@ -70,7 +70,10 @@ if (targetsPath) {
           await expect(chart(page, title)).toBeVisible();
         }
       }
-      if (!isDialog && ['live-session', 'achievements'].includes(target.key)) {
+      if (!isDialog && target.key === 'achievements') {
+        await expect(page.getByRole('main').getByRole('heading', { name: 'Badge wall', exact: true })).toBeVisible();
+      }
+      if (!isDialog && target.key === 'live-session') {
         await expect(page.getByRole('main'), `${target.name} still shows only its route placeholder`)
           .not.toHaveText(target.name);
       }
