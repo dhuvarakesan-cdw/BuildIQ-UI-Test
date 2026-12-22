@@ -4,6 +4,11 @@ import { Button, Dialog, Error as ErrorMessage, Icon, Tag } from '../ui/index.js
 
 export const WORKOUT_START_EVENT = 'pulse:workout-start';
 
+const startErrors = {
+  'invalid-checkpoint': 'The saved session no longer matches the workout catalog. Discard it to start a workout.',
+  'page-hidden': 'Return to this page before starting a workout.',
+};
+
 function requestWorkoutStart(workoutId) {
   let accepted = false;
   let rejection;
@@ -35,9 +40,9 @@ export default function WorkoutDetails({
     if (result === true) {
       handleClose();
       window.location.hash = '#/live-session';
-    } else {
-      setFailure(result || { error: 'not-accepted' });
+      return;
     }
+    setFailure(result || { error: 'not-accepted' });
   }
 
   function discardCheckpoint() {
@@ -88,9 +93,7 @@ export default function WorkoutDetails({
       </ol>
       {failure && (
         <ErrorMessage>
-          {failure.error === 'invalid-checkpoint'
-            ? 'The saved session no longer matches the workout catalog. Discard it to start a workout.'
-            : 'The workout could not start. Please try again.'}
+          {startErrors[failure.error] ?? 'The workout could not start. Please try again.'}
         </ErrorMessage>
       )}
       {failure?.discard && <Button onClick={discardCheckpoint}>Discard unusable session</Button>}
