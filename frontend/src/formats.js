@@ -10,6 +10,7 @@ const shortLocalDate = new Intl.DateTimeFormat('en-US', {
   month: 'short', day: 'numeric', timeZone: 'UTC',
 });
 const localWeekday = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' });
+const localDayNumber = new Intl.DateTimeFormat('en-US', { day: 'numeric', timeZone: 'UTC' });
 const activityNumber = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 
 function calendarDate(key) {
@@ -30,6 +31,18 @@ export function shortDate(key) {
 
 export function weekday(key) {
   return localWeekday.format(calendarDate(key));
+}
+
+export function dayOfMonth(key) {
+  return localDayNumber.format(calendarDate(key));
+}
+
+export function dateRange(first, last) {
+  return `${shortDate(first)}–${shortDate(last)}`;
+}
+
+export function dayWindow(length, trailing = false) {
+  return `${trailing ? 'Last ' : ''}${length} days`;
 }
 
 export function formatActivityNumber(value) {

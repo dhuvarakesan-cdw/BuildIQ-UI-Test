@@ -135,7 +135,9 @@ svg { display: block; flex: 0 0 auto; }
 .chart-hit { cursor: help; }
 .chart-hit rect { fill: transparent; stroke: transparent; }
 .chart-hit:hover rect, .chart-hit:focus-visible rect { stroke: var(--color-accent); stroke-width: 2; stroke-dasharray: 3, 3; }
+.chart-hit[aria-pressed="true"] rect { stroke: var(--color-accent); stroke-width: 2; stroke-dasharray: none; }
 .chart-hit:focus-visible { outline: none; }
+.chart-hit:focus-visible rect { stroke-width: 3; }
 .tooltip { position: absolute; z-index: 2; inset-block-start: var(--space-1); inset-inline-end: var(--space-1); pointer-events: none; background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-control); padding: var(--space-1) var(--space-2); border-radius: var(--radius-md); font-size: 12px; box-shadow: var(--shadow-sm); }
 .filters { padding: var(--space-4); display: grid; gap: var(--space-3); background: var(--color-surface); border: 1px solid var(--color-divider); border-radius: var(--radius-md); }
 .criteria { border: 0px; margin: 0px; padding: 0px; min-width: 0px; }
@@ -164,6 +166,8 @@ svg { display: block; flex: 0 0 auto; }
 .heat-day[data-level="3"] { background: var(--color-accent-fill); color: var(--color-on-accent); }
 .heat-day:hover, .heat-day[aria-pressed="true"] { border-color: var(--color-accent); text-decoration: underline; text-underline-offset: 0.25em; }
 .heat-detail { min-height: 1.55em; margin: 0px; }
+.progress-trends > [role="tabpanel"] { flex: 0 0 100%; min-width: 0; }
+.exercise-calendar .heat-grid { margin-block: var(--space-3); }
 .session { max-width: 680px; margin-inline: auto; }
 .session-stage { padding: var(--space-6); gap: var(--space-3); text-align: center; align-items: center; background: var(--gradient-daily); overflow: hidden; }
 .timer-ring { width: min(100%, 248px); height: auto; }
