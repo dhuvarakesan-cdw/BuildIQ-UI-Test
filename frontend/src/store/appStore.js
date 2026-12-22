@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { validateManualActivity, validateManualEntry, validateTargets } from '../domain/activity.js';
+import { evaluateBadgeUnlocks } from '../domain/achievements.js';
 import {
   connectSessionController,
   isSessionAction,
@@ -51,7 +52,7 @@ function appendLedgerEntry(snapshot, entry, { evaluateBadges, copies }) {
   const newBadgeIds = evaluateBadges?.({ ledger: nextLedger, earnedBadgeIds, date: entry.date }) ?? [];
   const freshUnlockIds = [...new Set(newBadgeIds)].filter((id) => !earnedBadgeIds.includes(id));
   const nextSnapshot = { ...snapshot, ledger: nextLedger };
-  if (freshUnlockIds.length === 0) return { snapshot: nextSnapshot };
+  if (freshUnlockIds.length === 0) return { snapshot: nextSnapshot, freshUnlockIds };
   return {
     snapshot: { ...nextSnapshot, earnedBadgeIds: [...earnedBadgeIds, ...freshUnlockIds] },
     freshUnlockIds,
@@ -136,7 +137,7 @@ function isStoreState({ snapshot, sessionStatus, endConfirmation, summary, fresh
 export function createAppStore({
   getStorage = () => window.localStorage,
   now = () => new Date(),
-  evaluateBadges,
+  evaluateBadges = evaluateBadgeUnlocks,
   monotonicNow: readClock = monotonicNow,
   createSessionId = () => crypto.randomUUID(),
   isHidden = () => typeof document !== 'undefined' && document.hidden,
@@ -160,7 +161,7 @@ export function createAppStore({
     snapshot,
     sessionStatus: snapshot.checkpoint === null ? null : 'paused',
     summary: null,
-    freshUnlockIds: Object.freeze([]),
+    freshUnlockIds: immutableCopy([], copies),
     persistence: persistence(initialStatus),
   });
 

@@ -1,0 +1,145 @@
+{
+  "fixtures": {
+    "mixed-badge-wall": {
+      "clock": { "initialLocalDate": "2035-06-13" },
+      "badgeDefinitions": [
+        {
+          "id": "orchard-preview",
+          "title": "Orchard Preview",
+          "details": "This preview shows what an unlocked badge looks like.",
+          "art": "trophy",
+          "sample": true,
+          "rule": null
+        },
+        {
+          "id": "evening-circuit",
+          "title": "Evening Circuit",
+          "details": "Record 31 minutes of your own exercise.",
+          "art": "timer",
+          "sample": false,
+          "rule": { "metric": "exerciseMs", "threshold": 1860000, "order": 5, "unit": "milliseconds" }
+        },
+        {
+          "id": "harbor-steps",
+          "title": "Harbor Steps",
+          "details": "Record 1,777 steps through manual activity logs.",
+          "art": "steps",
+          "sample": false,
+          "rule": { "metric": "manualSteps", "threshold": 1777, "order": 15, "unit": "steps" }
+        }
+      ],
+      "storage": {
+        "snapshot": {
+          "version": 1,
+          "sampleAnchor": "2035-06-13",
+          "sampleRows": [],
+          "ledger": [
+            { "id": "harbor-morning-walk", "source": "manual", "date": "2035-06-12", "activityType": "walk", "durationMs": 780000, "steps": 1806 }
+          ],
+          "targets": { "move": 347, "exercise": 26, "stand": 11 },
+          "theme": "light",
+          "earnedBadgeIds": ["harbor-steps"],
+          "checkpoint": null
+        }
+      }
+    },
+    "sample-exclusion-and-threshold": {
+      "clock": { "initialLocalDate": "2035-09-24" },
+      "badgeDefinitions": [
+        {
+          "id": "boardwalk-steps",
+          "title": "Boardwalk Steps",
+          "details": "Record 3,456 steps through manual activity logs.",
+          "art": "steps",
+          "sample": false,
+          "rule": { "metric": "manualSteps", "threshold": 3456, "order": 16, "unit": "steps" }
+        },
+        {
+          "id": "ridgeline-routine",
+          "title": "Ridgeline Routine",
+          "details": "Record 27 minutes of your own exercise.",
+          "art": "timer",
+          "sample": false,
+          "rule": { "metric": "exerciseMs", "threshold": 1620000, "order": 6, "unit": "milliseconds" }
+        }
+      ],
+      "storage": {
+        "snapshot": {
+          "version": 1,
+          "sampleAnchor": "2035-09-24",
+          "sampleRows": [
+            { "source": "sample", "date": "2035-09-24", "exerciseMs": 2040000, "steps": 3892, "activeCalories": 233, "standHours": 7, "heartRateBpm": 63, "sleepHours": 7.8 }
+          ],
+          "ledger": [],
+          "targets": { "move": 347, "exercise": 26, "stand": 11 },
+          "theme": "light",
+          "earnedBadgeIds": [],
+          "checkpoint": null
+        }
+      },
+      "actions": [
+        {
+          "type": "append-manual-activity",
+          "entry": { "id": "ridgeline-first-walk", "source": "manual", "date": "2035-09-24", "activityType": "walk", "durationMs": 960000 }
+        },
+        {
+          "type": "append-manual-activity",
+          "entry": { "id": "ridgeline-threshold-walk", "source": "manual", "date": "2035-09-24", "activityType": "walk", "durationMs": 660000 }
+        }
+      ]
+    },
+    "earn-and-reload": {
+      "clock": { "initialLocalDate": "2035-11-17", "reopenLocalDate": "2035-11-17" },
+      "badgeDefinitions": [
+        {
+          "id": "canal-circuit",
+          "title": "Canal Circuit",
+          "details": "Record 43 minutes of your own exercise.",
+          "art": "timer",
+          "sample": false,
+          "rule": { "metric": "exerciseMs", "threshold": 2580000, "order": 7, "unit": "milliseconds" }
+        }
+      ],
+      "storage": {
+        "snapshot": {
+          "version": 1,
+          "sampleAnchor": "2035-11-17",
+          "sampleRows": [],
+          "ledger": [
+            { "id": "canal-earlier-walk", "source": "manual", "date": "2035-11-16", "activityType": "walk", "durationMs": 2100000 }
+          ],
+          "targets": { "move": 347, "exercise": 26, "stand": 11 },
+          "theme": "light",
+          "earnedBadgeIds": [],
+          "checkpoint": null
+        }
+      },
+      "actions": [
+        {
+          "type": "append-manual-activity",
+          "entry": { "id": "canal-threshold-walk", "source": "manual", "date": "2035-11-17", "activityType": "walk", "durationMs": 480000 }
+        }
+      ],
+      "expected": {
+        "savedSnapshot": {
+          "version": 1,
+          "sampleAnchor": "2035-11-17",
+          "sampleRows": [],
+          "ledger": [
+            { "id": "canal-earlier-walk", "source": "manual", "date": "2035-11-16", "activityType": "walk", "durationMs": 2100000 },
+            { "id": "canal-threshold-walk", "source": "manual", "date": "2035-11-17", "activityType": "walk", "durationMs": 480000 }
+          ],
+          "targets": { "move": 347, "exercise": 26, "stand": 11 },
+          "theme": "light",
+          "earnedBadgeIds": ["canal-circuit"],
+          "checkpoint": null
+        }
+      }
+    }
+  },
+  "scenarios": {
+    "FAC-001": ["mixed-badge-wall"],
+    "FAC-002": ["sample-exclusion-and-threshold"],
+    "FAC-003": ["earn-and-reload"]
+  }
+}

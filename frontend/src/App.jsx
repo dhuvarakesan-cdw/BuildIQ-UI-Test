@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button, Icon, Notice } from './components/ui/index.jsx';
+import { badgeCatalog } from './content/badges.js';
 import { date } from './formats.js';
+import Achievements from './pages/Achievements.jsx';
 import LiveSession from './pages/LiveSession.jsx';
 import Progress from './pages/Progress.jsx';
 import Today from './pages/Today.jsx';
@@ -17,6 +19,8 @@ function Brand() {
   );
 }
 
+const storeRoutes = ['today', 'live-session', 'progress', 'achievements'];
+
 function PersistenceWarning({ persistence }) {
   const { status, warning } = persistence;
 
@@ -32,9 +36,26 @@ function PersistenceWarning({ persistence }) {
   );
 }
 
+function UnlockNotice({ freshUnlockIds }) {
+  const unlocked = badgeCatalog.filter(({ id, sample }) => !sample && freshUnlockIds.includes(id));
+  const noticeKey = unlocked.map(({ id }) => id).join(' ');
+
+  return (
+    <div role="status" aria-atomic="true" aria-label="Badge unlocks">
+      {unlocked.length > 0 && (
+        <Notice key={noticeKey} role={undefined} style={{ animation: 'unlock 750ms ease' }}>
+          {unlocked.length === 1 ? 'Badge unlocked: ' : 'Badges unlocked: '}
+          {unlocked.map(({ title }) => title).join(', ')}
+        </Notice>
+      )}
+    </div>
+  );
+}
+
 export default function App({ views, store = appStore }) {
   const current = useHashRoute();
-  const { snapshot: { theme }, persistence } = useAppState(store);
+  const { snapshot, persistence, freshUnlockIds } = useAppState(store);
+  const { theme } = snapshot;
   const [topDate] = useState(() => date(new Date()));
   const dark = theme === 'dark';
   const mainRef = useRef(null);
@@ -98,10 +119,13 @@ export default function App({ views, store = appStore }) {
         </aside>
         <main id="main" ref={mainRef} tabIndex={-1}>
           <PersistenceWarning persistence={persistence} />
+          <UnlockNotice freshUnlockIds={freshUnlockIds} />
           {current.id === 'today' && !views?.today && <Today store={store} />}
           {current.id === 'live-session' && !views?.['live-session'] && <LiveSession store={store} />}
           {current.id === 'progress' && !views?.progress && <Progress store={store} />}
-          {(!['today', 'live-session', 'progress'].includes(current.id) || views?.[current.id])
+          {current.id === 'achievements' && !views?.achievements
+            && <Achievements snapshot={snapshot} />}
+          {(!storeRoutes.includes(current.id) || views?.[current.id])
             && <RouteView key={current.id} route={current} views={{ workouts: Workouts, ...views }} />}
         </main>
       </div>
