@@ -21,6 +21,17 @@ async function openTarget(page: Page, target: Target) {
   await (target.key === 'workout-details' && name === 'View details' ? control.first() : control).click();
 }
 
+async function startBuiltInWorkout(page: Page) {
+  await page.goto('/#/workouts');
+  const card = page.getByRole('article').filter({
+    has: page.getByRole('heading', { name: 'Desk reset', exact: true }),
+  });
+  await card.getByRole('button', { name: 'View details', exact: true }).click();
+  const details = page.getByRole('dialog', { name: 'Workout Details', exact: true });
+  await details.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByRole('article', { name: 'Workout timer', exact: true })).toBeVisible();
+}
+
 test.use({ viewport: { width: 1440, height: 900 }, timezoneId });
 
 const targetsPath = process.env.BUILDIQ_PARITY_TARGETS;
@@ -38,7 +49,12 @@ if (targetsPath) {
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await seedToday(page, dailyFixture('FAC-001'));
       }
-      await page.goto(route);
+      if (target.key === 'confirm-ending-a-session') {
+        await startBuiltInWorkout(page);
+        await expect(page).toHaveURL(new URL(route, page.url()).href);
+      } else {
+        await page.goto(route);
+      }
       await openTarget(page, target);
 
       const isDialog = target.kind === 'dialog' || target.kind === 'dialogs';

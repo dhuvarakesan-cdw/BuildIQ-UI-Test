@@ -64,7 +64,8 @@ export function expectRing(page: Page, name: string, value: string) {
 
 export function expectMetric(page: Page, name: string, value: string) {
   const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name, exact: true }) });
-  return expect(card.getByText(value, { exact: true })).toBeVisible();
+  const exactValue = new RegExp(`^${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+  return expect(card.getByText(exactValue)).toBeVisible();
 }
 
 export function expectMetricDate(page: Page, date: string) {
