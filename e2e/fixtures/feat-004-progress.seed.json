@@ -1,0 +1,76 @@
+{
+  "fixtures": {
+    "progress-period-boundaries": {
+      "clock": { "initialLocalDate": "2032-11-03" },
+      "storage": {
+        "snapshot": {
+          "version": 1,
+          "sampleAnchor": "2032-11-03",
+          "sampleRows": [
+            { "source": "sample", "date": "2032-10-04", "exerciseMs": 1020000, "steps": 2073, "activeCalories": 109, "standHours": 4, "heartRateBpm": 64, "sleepHours": 6.5 },
+            { "source": "sample", "date": "2032-10-05", "exerciseMs": 660000, "steps": 1286, "activeCalories": 74, "standHours": 3, "heartRateBpm": 67, "sleepHours": 7.1 },
+            { "source": "sample", "date": "2032-10-27", "exerciseMs": 1140000, "steps": 2754, "activeCalories": 138, "standHours": 5, "heartRateBpm": 70, "sleepHours": 6.8 },
+            { "source": "sample", "date": "2032-10-28", "exerciseMs": 1380000, "steps": 3138, "activeCalories": 172, "standHours": 6, "heartRateBpm": 66, "sleepHours": 7.3 },
+            { "source": "sample", "date": "2032-11-03", "exerciseMs": 1860000, "steps": 4329, "activeCalories": 243, "standHours": 7, "heartRateBpm": 68, "sleepHours": 6.9 }
+          ],
+          "ledger": [],
+          "targets": { "move": 372, "exercise": 42, "stand": 9 },
+          "theme": "light",
+          "earnedBadgeIds": [],
+          "checkpoint": null
+        }
+      }
+    },
+    "progress-chart-and-calendar-inspection": {
+      "clock": { "initialLocalDate": "2033-02-12" },
+      "storage": {
+        "snapshot": {
+          "version": 1,
+          "sampleAnchor": "2033-02-12",
+          "sampleRows": [
+            { "source": "sample", "date": "2033-01-15", "exerciseMs": 840000, "steps": 2128, "activeCalories": 105, "standHours": 3, "heartRateBpm": 65, "sleepHours": 7.2 },
+            { "source": "sample", "date": "2033-01-16", "exerciseMs": 2220000, "steps": 3952, "activeCalories": 203, "standHours": 5, "heartRateBpm": 69, "sleepHours": 6.9 },
+            { "source": "sample", "date": "2033-02-10", "exerciseMs": 1560000, "steps": 3076, "activeCalories": 164, "standHours": 6, "heartRateBpm": 67, "sleepHours": 7.4 }
+          ],
+          "ledger": [],
+          "targets": { "move": 315, "exercise": 38, "stand": 10 },
+          "theme": "light",
+          "earnedBadgeIds": [],
+          "checkpoint": null
+        }
+      }
+    },
+    "progress-log-with-mixed-bests": {
+      "clock": { "initialLocalDate": "2033-08-18" },
+      "storage": {
+        "snapshot": {
+          "version": 1,
+          "sampleAnchor": "2033-08-18",
+          "sampleRows": [
+            { "source": "sample", "date": "2033-07-18", "exerciseMs": 1260000, "steps": 4176, "activeCalories": 319, "standHours": 6, "heartRateBpm": 72, "sleepHours": 7.5 },
+            { "source": "sample", "date": "2033-08-12", "exerciseMs": 1440000, "steps": 5434, "activeCalories": 282, "standHours": 7, "heartRateBpm": 68, "sleepHours": 6.6 },
+            { "source": "sample", "date": "2033-08-16", "exerciseMs": 1320000, "steps": 2618, "activeCalories": 184, "standHours": 5, "heartRateBpm": 70, "sleepHours": 7.1 },
+            { "source": "sample", "date": "2033-08-18", "exerciseMs": 960000, "steps": 2461, "activeCalories": 157, "standHours": 4, "heartRateBpm": 66, "sleepHours": 7.3 }
+          ],
+          "ledger": [
+            { "id": "progress-july-cycle", "source": "manual", "date": "2033-07-18", "activityType": "cycle", "durationMs": 660000, "activeCalories": 167 },
+            { "id": "progress-august-walk", "source": "manual", "date": "2033-08-12", "activityType": "walk", "durationMs": 480000, "steps": 2047, "activeCalories": 67 },
+            { "id": "progress-august-mobility", "source": "manual", "date": "2033-08-16", "activityType": "mobility", "durationMs": 1020000 }
+          ],
+          "targets": { "move": 397, "exercise": 48, "stand": 11 },
+          "theme": "light",
+          "earnedBadgeIds": [],
+          "checkpoint": null
+        }
+      },
+      "actions": [
+        { "type": "append-manual-activity", "activity": { "activityType": "walk", "durationMinutes": 29, "steps": 913, "activeCalories": 71 } }
+      ]
+    }
+  },
+  "scenarios": {
+    "FAC-001": ["progress-period-boundaries"],
+    "FAC-002": ["progress-chart-and-calendar-inspection"],
+    "FAC-003": ["progress-log-with-mixed-bests"]
+  }
+}
