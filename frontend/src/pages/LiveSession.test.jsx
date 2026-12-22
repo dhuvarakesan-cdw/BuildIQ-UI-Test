@@ -1,4 +1,6 @@
-import { afterEach, beforeEach, expect, test } from '@jest/globals';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
 import { StrictMode, act } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from '../App.jsx';
@@ -22,6 +24,7 @@ function makeStore() {
       setItem: (key, snapshot) => { savedSnapshot = snapshot; },
     }),
     monotonicNow: () => elapsedMs,
+    now: () => new Date(2026, 0, 2, 12),
     createSessionId: () => 'test-session',
     isHidden: () => false,
   });
@@ -110,6 +113,7 @@ test('shows the empty screen, then routes and focuses Live Session from Workout 
 });
 
 /** 1fb325829d81470696a15aca20266e31 / TASK-002 / AC-002: Restores paused, dismisses without logging, and confirms an early end. */
+/** FEAT-003 / TASK-003 / AC-003: Positive early-end feedback agrees with the recorded duration and date. */
 test('restores a checkpoint and only records activity after confirmation', async () => {
   const previousStore = makeStore();
   previousStore.dispatch({ type: 'start-session', workoutId: workout.id });
@@ -143,12 +147,64 @@ test('restores a checkpoint and only records activity after confirmation', async
   await click('End session', container.querySelector('dialog[open]'));
   expect(container.querySelector('.summary h2').textContent).toBe('Session ended early');
   expect(container.querySelector('.summary .metric-number').textContent).toBe(activeDuration(250));
+  expect(container.querySelector('.summary .card-body').textContent)
+    .toBe('Active exercise added to your activity.');
   expect(container.querySelector('.burst')).toBeNull();
   expect(store.getState().snapshot.checkpoint).toBeNull();
-  expect(store.getState().snapshot.ledger).toMatchObject([{ durationMs: 250, source: 'session' }]);
+  expect(JSON.parse(savedSnapshot).ledger).toMatchObject([{
+    date: '2026-01-02', durationMs: 250, source: 'session',
+  }]);
+});
+
+/** FEAT-003 / TASK-003 / AC-003: Hiding during confirmation prevents background time from being logged. */
+test('keeps playback paused after hiding with the end dialog open', async () => {
+  const store = makeStore();
+  store.dispatch({ type: 'start-session', workoutId: workout.id });
+  await render(store);
+  elapsedMs = 450;
+  await click('End');
+
+  const hidden = jest.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+  try {
+    elapsedMs = 5_450;
+    await act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+  } finally {
+    hidden.mockRestore();
+  }
+  expect(container.querySelector('dialog[open]')).not.toBeNull();
+  await click('Cancel', container.querySelector('dialog[open]'));
+  expect(findButton('Resume')).toBeDefined();
+  expect(store.getState().snapshot.ledger).toEqual([]);
+
+  elapsedMs = 20_450;
+  await click('End');
+  await click('End session', container.querySelector('dialog[open]'));
+  expect(JSON.parse(savedSnapshot).ledger).toMatchObject([{
+    sessionId: 'test-session', date: '2026-01-02', durationMs: 450,
+  }]);
+});
+
+/** FEAT-003 / TASK-003 / AC-003: Ending at zero shows no recorded time and leaves the ledger empty. */
+test('shows explicit no-activity feedback for a zero-time end', async () => {
+  const store = makeStore();
+  store.dispatch({ type: 'start-session', workoutId: workout.id });
+  await render(store);
+
+  await click('End');
+  elapsedMs = 10_000;
+  await click('End session', container.querySelector('dialog[open]'));
+
+  const heading = container.querySelector('.summary h2');
+  expect(heading.textContent).toBe('Session ended early');
+  expect(document.activeElement).toBe(heading);
+  expect(container.querySelector('.summary .metric-number').textContent).toBe(activeDuration(0));
+  expect(container.querySelector('.summary .card-body').textContent)
+    .toBe('No active exercise time was recorded.');
+  expect(JSON.parse(savedSnapshot)).toMatchObject({ checkpoint: null, ledger: [] });
 });
 
 /** 1fb325829d81470696a15aca20266e31 / TASK-002 / AC-002: Natural completion shows actual time and celebrates only once. */
+/** FEAT-003 / TASK-003 / AC-003: Completion persists before celebration and keeps the reduced-motion summary usable. */
 test('shows the natural completion summary without replaying its celebration on revisit', async () => {
   const store = makeStore();
   store.dispatch({ type: 'start-session', workoutId: workout.id });
@@ -160,7 +216,38 @@ test('shows the natural completion summary without replaying its celebration on 
   expect(container.querySelector('.summary h2').textContent).toBe('Workout complete');
   expect(container.querySelector('.summary .metric-number').textContent)
     .toBe(activeDuration(workout.durationMs));
-  expect(container.querySelector('.burst').hidden).toBe(false);
+  const burst = container.querySelector('.burst');
+  expect(burst.hidden).toBe(false);
+  expect(burst.getAttribute('aria-hidden')).toBe('true');
+  const entry = {
+    id: 'session:test-session', sessionId: 'test-session', workoutId: workout.id,
+    date: '2026-01-02', source: 'session', durationMs: workout.durationMs,
+  };
+  expect(JSON.parse(savedSnapshot)).toMatchObject({ checkpoint: null, ledger: [entry] });
+
+  const style = document.createElement('style');
+  style.textContent = readFileSync(
+    join(dirname(expect.getState().testPath), '../styles/components.css'), 'utf8',
+  );
+  document.head.append(style);
+  try {
+    const reducedMotion = Array.from(style.sheet.cssRules).find((rule) => (
+      rule.media?.mediaText === '(prefers-reduced-motion: reduce)'
+    ));
+    const hiddenInReducedMotion = Array.from(reducedMotion.cssRules).filter((rule) => (
+      rule.style?.getPropertyValue('display') === 'none'
+    ));
+    expect(hiddenInReducedMotion.some((rule) => burst.matches(rule.selectorText))).toBe(true);
+    const heading = container.querySelector('.summary h2');
+    const back = findButton('Back to Today');
+    expect(hiddenInReducedMotion.some((rule) => (
+      heading.closest(rule.selectorText) || back.closest(rule.selectorText)
+    ))).toBe(false);
+    expect(document.activeElement).toBe(heading);
+  } finally {
+    style.remove();
+  }
+
   await click('Back to Today');
   expect(window.location.hash).toBe('#/today');
   await routeTo('#/today');
@@ -168,5 +255,8 @@ test('shows the natural completion summary without replaying its celebration on 
   await routeTo('#/live-session');
   expect(container.querySelector('.summary h2').textContent).toBe('Workout complete');
   expect(container.querySelector('.burst').hidden).toBe(true);
-  expect(store.getState().snapshot.ledger).toHaveLength(1);
+  expect(store.getState().snapshot.ledger).toEqual([entry]);
+  expect(makeStore().getState()).toMatchObject({
+    snapshot: { checkpoint: null, ledger: [entry] }, summary: null,
+  });
 });
