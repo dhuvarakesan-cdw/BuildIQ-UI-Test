@@ -1,5 +1,10 @@
 import { useSyncExternalStore } from 'react';
 import { validateManualActivity, validateManualEntry, validateTargets } from '../domain/activity.js';
+import {
+  connectSessionController,
+  isSessionAction,
+  reduceSessionAction,
+} from '../session/sessionController.js';
 import { localDateKey } from './localDate.js';
 import { isSnapshot, openSnapshot, seedSnapshot } from './snapshot.js';
 
@@ -10,7 +15,11 @@ const WARNINGS = {
   'save-failed': 'Changes could not be saved and may not survive a reload.',
 };
 
-const CHANGE_FIELDS = ['snapshot', 'sessionStatus', 'summary', 'freshUnlockIds'];
+const CHANGE_FIELDS = [
+  'snapshot', 'sessionStatus', 'sessionTiming', 'endConfirmation', 'summary', 'freshUnlockIds',
+];
+
+const monotonicNow = () => performance.now();
 
 function persistence(status) {
   return Object.freeze({ status, warning: WARNINGS[status] });
@@ -36,9 +45,23 @@ function nextManualId(ledger, date) {
   return `manual:${date}:${sequence}`;
 }
 
-function appendManualActivity(snapshot, action, { now, evaluateBadges, copies }) {
-  const date = localDateKey(now());
+function appendLedgerEntry(snapshot, entry, { evaluateBadges, copies }) {
   const { ledger, earnedBadgeIds } = snapshot;
+  const nextLedger = immutableCopy([...ledger, entry], copies);
+  const newBadgeIds = evaluateBadges?.({ ledger: nextLedger, earnedBadgeIds, date: entry.date }) ?? [];
+  const freshUnlockIds = [...new Set(newBadgeIds)].filter((id) => !earnedBadgeIds.includes(id));
+  const nextSnapshot = { ...snapshot, ledger: nextLedger };
+  if (freshUnlockIds.length === 0) return { snapshot: nextSnapshot };
+  return {
+    snapshot: { ...nextSnapshot, earnedBadgeIds: [...earnedBadgeIds, ...freshUnlockIds] },
+    freshUnlockIds,
+  };
+}
+
+function appendManualActivity(snapshot, action, options) {
+  const { now } = options;
+  const date = localDateKey(now());
+  const { ledger } = snapshot;
   const isForm = !Object.hasOwn(action, 'entry');
   const { value, fieldErrors } = isForm
     ? validateManualActivity(action.activity) : validateManualEntry(action.entry, date);
@@ -49,16 +72,34 @@ function appendManualActivity(snapshot, action, { now, evaluateBadges, copies })
   if (ledger.some(({ id }) => id === entry.id)) {
     return { fieldErrors: { id: 'Activity is already recorded.' } };
   }
+  return { change: appendLedgerEntry(snapshot, entry, options) };
+}
 
-  const nextLedger = immutableCopy([...ledger, entry], copies);
-  const newBadgeIds = evaluateBadges?.({ ledger: nextLedger, earnedBadgeIds, date }) ?? [];
-  const freshUnlockIds = [...new Set(newBadgeIds)].filter((id) => !earnedBadgeIds.includes(id));
-  const nextSnapshot = { ...snapshot, ledger: nextLedger };
-  if (freshUnlockIds.length === 0) return { change: { snapshot: nextSnapshot } };
+function finalizeSession(snapshot, checkpoint, activeMs, outcome, options) {
+  const { sessionId, workoutId } = checkpoint;
+  if (snapshot.ledger.some((entry) => entry.sessionId === sessionId)) {
+    return { error: 'stale-session' };
+  }
+  const date = localDateKey(options.now());
+  const durationMs = activeMs > 0 ? Math.max(1, Math.round(activeMs)) : 0;
+  const cleared = { ...snapshot, checkpoint: null };
+  let facts = { snapshot: cleared };
+  if (durationMs > 0) {
+    const ids = new Set(snapshot.ledger.map(({ id }) => id));
+    let id = `session:${sessionId}`;
+    while (ids.has(id)) id = `session:${id}`;
+    facts = appendLedgerEntry(cleared, {
+      id, sessionId, workoutId, date, durationMs, source: 'session',
+    }, options);
+  }
   return {
     change: {
-      snapshot: { ...nextSnapshot, earnedBadgeIds: [...earnedBadgeIds, ...freshUnlockIds] },
-      freshUnlockIds,
+      ...facts,
+      sessionStatus: null,
+      sessionTiming: null,
+      endConfirmation: null,
+      freshUnlockIds: facts.freshUnlockIds ?? [],
+      summary: { sessionId, workoutId, date, activeMs: durationMs, outcome },
     },
   };
 }
@@ -79,10 +120,13 @@ function reduceAppAction({ snapshot }, action, options) {
   }
 }
 
-function isStoreState({ snapshot, sessionStatus, summary, freshUnlockIds }) {
+function isStoreState({ snapshot, sessionStatus, endConfirmation, summary, freshUnlockIds }) {
   return isSnapshot(snapshot)
     && (snapshot.checkpoint === null ? sessionStatus === null
       : sessionStatus === 'paused' || sessionStatus === 'running')
+    && (endConfirmation === undefined || endConfirmation === null
+      || (sessionStatus === 'paused'
+        && (endConfirmation === 'paused' || endConfirmation === 'running')))
     && (summary === null || (typeof summary === 'object' && !Array.isArray(summary)))
     && Array.isArray(freshUnlockIds)
     && Array.from(freshUnlockIds).every((id) => snapshot.earnedBadgeIds.includes(id))
@@ -93,10 +137,23 @@ export function createAppStore({
   getStorage = () => window.localStorage,
   now = () => new Date(),
   evaluateBadges,
+  monotonicNow: readClock = monotonicNow,
+  createSessionId = () => crypto.randomUUID(),
+  isHidden = () => typeof document !== 'undefined' && document.hidden,
 } = {}) {
   const adapter = openSnapshot(getStorage);
   const copies = new WeakMap();
   const snapshot = immutableCopy(adapter.snapshot ?? seedSnapshot(now()), copies);
+  const usedSessionIds = new Set(snapshot.ledger.filter((entry) => entry.source === 'session')
+    .map(({ sessionId }) => sessionId));
+  if (snapshot.checkpoint) usedSessionIds.add(snapshot.checkpoint.sessionId);
+  const ledgerOptions = { now, evaluateBadges, copies };
+  const sessionOptions = {
+    monotonicNow: readClock, createSessionId, isHidden, usedSessionIds,
+    finalize: (current, checkpoint, activeMs, outcome) => (
+      finalizeSession(current, checkpoint, activeMs, outcome, ledgerOptions)
+    ),
+  };
   const initialStatus = adapter.kind === 'valid' ? 'saved' : adapter.save(snapshot);
   const listeners = new Set();
   let state = Object.freeze({
@@ -122,9 +179,16 @@ export function createAppStore({
 
     let next;
     try {
-      const { change, fieldErrors } = reduce === undefined
-        ? reduceAppAction(state, action, { now, evaluateBadges, copies })
-        : { change: reduce(state, action) };
+      let result;
+      if (reduce !== undefined) {
+        result = { change: reduce(state, action) };
+      } else if (isSessionAction(action.type)) {
+        result = reduceSessionAction(state, action, sessionOptions);
+      } else {
+        result = reduceAppAction(state, action, ledgerOptions);
+      }
+      const { change, fieldErrors, error } = result;
+      if (error) return { ...rejected, error };
       if (fieldErrors) return { ...rejected, fieldErrors };
       if (!change || typeof change !== 'object' || Array.isArray(change)
         || Reflect.ownKeys(change).some((key) => !CHANGE_FIELDS.includes(key))) return rejected;
@@ -136,6 +200,7 @@ export function createAppStore({
       }
       next = {
         ...candidate,
+        ...(candidate.sessionTiming && { sessionTiming: immutableCopy(candidate.sessionTiming, copies) }),
         snapshot: immutableCopy(candidate.snapshot, copies),
         summary: immutableCopy(candidate.summary, copies),
         freshUnlockIds: immutableCopy(candidate.freshUnlockIds, copies),
@@ -147,13 +212,20 @@ export function createAppStore({
     if (next.snapshot !== state.snapshot) {
       next.persistence = persistence(adapter.save(next.snapshot));
     }
+    if (next.snapshot.checkpoint) usedSessionIds.add(next.snapshot.checkpoint.sessionId);
     state = Object.freeze(next);
     const result = { ok: true, persistence: state.persistence };
     Array.from(listeners).forEach((listener) => listener());
     return result;
   }
 
-  return { getState, subscribe, dispatch };
+  const store = { getState, subscribe, dispatch, connectSessionBrowser };
+
+  function connectSessionBrowser(browserWindow, browserDocument) {
+    return connectSessionController(store, { browserWindow, browserDocument, monotonicNow: readClock });
+  }
+
+  return store;
 }
 
 export const appStore = createAppStore();
