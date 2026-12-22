@@ -1,5 +1,7 @@
 import { expect, jest, test } from '@jest/globals';
 import { DEFAULT_THEME } from '../content/sampleHistory.js';
+import { getWorkoutById } from '../content/workouts.js';
+import { selectNextBadge } from '../domain/achievements.js';
 import {
   selectActivityRange, selectDailyActivity, selectExerciseStreak, selectRingRatios,
 } from '../domain/activity.js';
@@ -25,6 +27,79 @@ function memoryStorage(initialBytes = null) {
     read: () => bytes,
   };
 }
+
+/** FEAT-005 / TASK-001 / AC-001: A manual threshold crossing persists and publishes exactly once. */
+test('publishes a manual unlock only when the user reaches the threshold', () => {
+  const storage = memoryStorage();
+  const options = { getStorage: () => storage, now: firstDay };
+  const store = createAppStore(options);
+  const log = (durationMinutes) => store.dispatch({
+    type: 'append-manual-activity', activity: { activityType: 'walk', durationMinutes },
+  });
+  const observe = jest.fn(() => ({ state: store.getState(), saved: JSON.parse(storage.read()) }));
+  store.subscribe(observe);
+
+  expect(selectNextBadge(store.getState().snapshot)).toMatchObject({ value: 0 });
+  expect(log(19).ok).toBe(true);
+  expect(store.getState()).toMatchObject({ snapshot: { earnedBadgeIds: [] }, freshUnlockIds: [] });
+  expect(log(0).ok).toBe(false);
+  expect(observe).toHaveBeenCalledTimes(1);
+
+  expect(log(1).ok).toBe(true);
+  expect(observe).toHaveBeenCalledTimes(2);
+  const { state, saved } = observe.mock.results[1].value;
+  expect(state.freshUnlockIds).toEqual(['active-twenty']);
+  expect(saved.earnedBadgeIds).toEqual(['active-twenty']);
+  expect(saved).toEqual(state.snapshot);
+  expect(saved).not.toHaveProperty('freshUnlockIds');
+
+  expect(store.dispatch({ type: 'set-theme', theme: alternateTheme }).ok).toBe(true);
+  expect(store.getState().freshUnlockIds).toBe(state.freshUnlockIds);
+  expect(log(1).ok).toBe(true);
+  expect(store.getState()).toMatchObject({
+    snapshot: { earnedBadgeIds: ['active-twenty'] }, freshUnlockIds: [],
+  });
+  const reopened = createAppStore(options);
+  expect(reopened.getState()).toMatchObject({
+    snapshot: { earnedBadgeIds: ['active-twenty'] }, freshUnlockIds: [],
+  });
+});
+
+/** FEAT-005 / TASK-001 / AC-001: Guided finalization acquires only newly earned IDs in one commit. */
+test('awards guided badges only when active time is committed', () => {
+  const storage = memoryStorage();
+  const workout = getWorkoutById('desk-reset');
+  let elapsedMs = 0;
+  const sessionId = 'achievement-session';
+  const store = createAppStore({
+    getStorage: () => storage,
+    now: firstDay,
+    monotonicNow: () => elapsedMs,
+    createSessionId: () => sessionId,
+    isHidden: () => false,
+  });
+
+  expect(store.dispatch({ type: 'append-manual-activity', activity: {
+    activityType: 'walk', durationMinutes: 19,
+  } }).ok).toBe(true);
+  expect(store.dispatch({ type: 'start-session', workoutId: workout.id }).ok).toBe(true);
+  expect(store.getState()).toMatchObject({ snapshot: { earnedBadgeIds: [] }, freshUnlockIds: [] });
+
+  const observe = jest.fn(store.getState);
+  store.subscribe(observe);
+  storage.setItem.mockClear();
+  elapsedMs = workout.durationMs;
+  expect(store.dispatch({ type: 'tick-session', sessionId }).ok).toBe(true);
+  expect(storage.setItem).toHaveBeenCalledTimes(1);
+  expect(observe).toHaveBeenCalledTimes(1);
+  const published = observe.mock.results[0].value;
+  expect(published.snapshot.earnedBadgeIds).toEqual(['active-twenty', 'guided-debut']);
+  expect(published.freshUnlockIds).toEqual(published.snapshot.earnedBadgeIds);
+  expect(JSON.parse(storage.read())).toEqual(published.snapshot);
+  expect(store.dispatch({ type: 'tick-session', sessionId }).ok).toBe(false);
+  expect(observe).toHaveBeenCalledTimes(1);
+  expect(storage.setItem).toHaveBeenCalledTimes(1);
+});
 
 /** FEAT-001 / TASK-001 / AC-001: Publishes shared totals and valid goals without editing seed rows. */
 test('logs recorded values locally and changes ring targets without replacing activity', () => {
